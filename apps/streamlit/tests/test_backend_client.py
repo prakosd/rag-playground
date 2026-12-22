@@ -179,9 +179,9 @@ def test_http_generate_streams_tokens_and_captures_metadata(
             {
                 "done": True,
                 "usage": {"input_tokens": 1, "output_tokens": 2, "total_tokens": 3},
-                "model_used": "echo",
+                "model_used": "gpt-4o",
                 "warnings": [
-                    {"code": "rag.model_fallback_echo", "text": "f", "severity": "warning"}
+                    {"code": "rag.chat.aux_model_fallback", "text": "f", "severity": "warning"}
                 ],
             }
         ),
@@ -193,9 +193,9 @@ def test_http_generate_streams_tokens_and_captures_metadata(
 
     assert tokens == ["Hel", "lo"]  # streamed piece by piece for st.write_stream
     assert generation.text == "Hello"
-    assert generation.model_used == "echo"  # the backend's resolved model
+    assert generation.model_used == "gpt-4o"  # the backend's resolved model
     assert generation.usage.total_tokens == 3
-    assert generation.warnings[0].code == "rag.model_fallback_echo"
+    assert generation.warnings[0].code == "rag.chat.aux_model_fallback"
     assert generation.error is None
     assert client.calls[0][1] == "http://x/rag/generate"
     assert client.calls[0][2] == {"prompt": "ask", "llm_model": "bedrock:x"}
@@ -210,7 +210,7 @@ def test_http_generate_surfaces_backend_error_frame(monkeypatch: pytest.MonkeyPa
         ),
     ]
 
-    generation = backend_client.http_generate("ask", "echo", client=_FakeStreamClient(lines))
+    generation = backend_client.http_generate("ask", "gpt-4o", client=_FakeStreamClient(lines))
     tokens = list(generation)
 
     assert tokens == ["partial"]  # whatever streamed before the failure is still shown
@@ -224,7 +224,7 @@ def test_http_generate_degrades_on_network_failure(monkeypatch: pytest.MonkeyPat
         def stream(self, *args: object, **kwargs: object) -> Any:
             raise RuntimeError("connection refused")
 
-    generation = backend_client.http_generate("ask", "echo", client=_BoomStreamClient())
+    generation = backend_client.http_generate("ask", "gpt-4o", client=_BoomStreamClient())
     tokens = list(generation)
 
     assert tokens == []
@@ -251,7 +251,7 @@ def test_http_conversational_streams_progress_tokens_and_rebuilds_answer(
             }
         ],
         "state": {"summary": "updated", "recent_resolved": ["q1"]},
-        "model_used": "echo",
+        "model_used": "gpt-4o",
         "aux_model_used": "aux",
         "reranker_used": "llm",
         "timings": {"answer": 1.5},
@@ -286,7 +286,7 @@ def test_http_conversational_streams_progress_tokens_and_rebuilds_answer(
         "token_usage": [
             {
                 "process": "answer",
-                "model_id": "echo",
+                "model_id": "gpt-4o",
                 "usage": {"input_tokens": 1, "output_tokens": 2, "total_tokens": 3},
             }
         ],

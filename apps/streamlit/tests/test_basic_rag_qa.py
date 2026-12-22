@@ -58,9 +58,9 @@ def test_stats_caption_shows_counts_and_seconds(monkeypatch: MonkeyPatch) -> Non
 def test_stats_caption_shows_na_without_usage(monkeypatch: MonkeyPatch) -> None:
     page = _page(monkeypatch)
 
-    caption = page._stats_caption(STRINGS_EN, None, 1.0, "Echo")
+    caption = page._stats_caption(STRINGS_EN, None, 1.0, "GPT-4o")
 
-    assert "Echo" in caption
+    assert "GPT-4o" in caption
     assert STRINGS_EN["BASIC_QA_TOKEN_NA"] in caption
     assert "1.0s" in caption
 

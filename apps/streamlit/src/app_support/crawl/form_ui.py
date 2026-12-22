@@ -69,8 +69,8 @@ def render_crawl_form(
             help=strings["FORM_EXCLUDE_PATHS_HELP"],
             disabled=fields_disabled,
         )
-        basic_cols = st.columns(3)
-        with basic_cols[0]:
+        row1 = st.columns(3)
+        with row1[0]:
             limit = st.number_input(
                 strings["FORM_LIMIT_LABEL"],
                 min_value=1,
@@ -78,6 +78,29 @@ def render_crawl_form(
                 help=strings["FORM_LIMIT_HELP"],
                 disabled=fields_disabled,
             )
+        with row1[1]:
+            max_depth = st.number_input(
+                strings["FORM_DEPTH_LABEL"],
+                min_value=1,
+                value=int(defaults.get("max_depth", DEFAULT_MAX_DEPTH)),
+                help=strings["FORM_DEPTH_HELP"],
+                disabled=fields_disabled,
+            )
+        with row1[2]:
+            output_extension = st.segmented_control(
+                strings["FORM_OUTPUT_FORMAT_LABEL"],
+                OUTPUT_EXTENSION_OPTIONS,
+                default=str(defaults.get("output_extension", DEFAULT_OUTPUT_EXTENSION)),
+                help=strings["FORM_OUTPUT_FORMAT_HELP"],
+                disabled=fields_disabled,
+            )
+        # Second row: the two remaining inputs + the two toggles. Column widths are tuned so
+        # the longer labels ("Delay between pages", "Main content only") stay on one line, and
+        # the row is bottom-aligned so the switches line up with the number inputs. The last
+        # column is an empty spacer that absorbs the row's slack, pulling "Scan only" left so
+        # it sits next to "Main content only" without reflowing "Delay"/"Retry rounds".
+        row2 = st.columns([1.15, 0.85, 1.0, 0.8, 0.2], vertical_alignment="bottom")
+        with row2[0]:
             delay = st.number_input(
                 strings["FORM_DELAY_LABEL"],
                 min_value=0.0,
@@ -86,14 +109,7 @@ def render_crawl_form(
                 help=strings["FORM_DELAY_HELP"],
                 disabled=fields_disabled,
             )
-        with basic_cols[1]:
-            max_depth = st.number_input(
-                strings["FORM_DEPTH_LABEL"],
-                min_value=1,
-                value=int(defaults.get("max_depth", DEFAULT_MAX_DEPTH)),
-                help=strings["FORM_DEPTH_HELP"],
-                disabled=fields_disabled,
-            )
+        with row2[1]:
             max_retries = st.number_input(
                 strings["FORM_RETRIES_LABEL"],
                 min_value=3,
@@ -101,23 +117,14 @@ def render_crawl_form(
                 help=strings["FORM_RETRIES_HELP"],
                 disabled=fields_disabled,
             )
-        with basic_cols[2]:
-            output_extension = st.segmented_control(
-                strings["FORM_OUTPUT_FORMAT_LABEL"],
-                OUTPUT_EXTENSION_OPTIONS,
-                default=str(defaults.get("output_extension", DEFAULT_OUTPUT_EXTENSION)),
-                help=strings["FORM_OUTPUT_FORMAT_HELP"],
-                disabled=fields_disabled,
-            )
-            # A checkbox has no label row above it, so it floats higher than the
-            # adjacent column's "Retry rounds" input; this spacer drops it to line up.
-            st.markdown("<div style='height:1.75rem'></div>", unsafe_allow_html=True)
-            extract_main_content = st.checkbox(
+        with row2[2]:
+            extract_main_content = st.toggle(
                 strings["FORM_EXTRACT_MAIN_LABEL"],
                 value=bool(defaults.get("extract_main_content", True)),
                 help=strings["FORM_EXTRACT_MAIN_HELP"],
                 disabled=fields_disabled,
             )
+        with row2[3]:
             scan_only = st.toggle(
                 strings["FORM_SCAN_ONLY_LABEL"],
                 value=bool(defaults.get("scan_only", False)),

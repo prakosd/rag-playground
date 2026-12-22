@@ -8,6 +8,7 @@ toasts, and the auto-refresh event loop. Reads/writes ``st.session_state`` direc
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import streamlit as st
@@ -30,7 +31,10 @@ from app_support.auth.store import resolve_http_secret_headers
 from app_support.crawl.form_defaults import form_state_from_submitted
 from app_support.dialog_ui import render_confirm_dialog
 from app_support.i18n import Strings, get_strings
-from app_support.progress_chart import append_live_progress_sample
+from app_support.progress_chart import (
+    append_live_progress_sample,
+    build_reattached_progress_history,
+)
 from app_support.settings import get_settings
 from app_support.shell.constants import (
     _REFRESH_FORM_STATES,
@@ -123,13 +127,12 @@ def _reattach_selected_session_job() -> None:
     st.session_state.prev_discovered_pages = int(
         snapshot.latest_event.get("queued_discovered_urls", 0)
     )
-    st.session_state.progress_chart_history = []
-    if snapshot.latest_event:
-        st.session_state.progress_chart_history = append_live_progress_sample(
-            st.session_state.progress_chart_history,
-            snapshot.latest_event,
-            started_at=snapshot.started_at,
-        )
+    # Seed from the complete on-disk history so a mid-crawl refresh keeps the full chart series.
+    st.session_state.progress_chart_history = build_reattached_progress_history(
+        Path(snapshot.active_output_dir) if snapshot.active_output_dir else None,
+        snapshot.latest_event,
+        started_at=snapshot.started_at,
+    )
 
 
 def _start_job(values: dict[str, Any]) -> None:

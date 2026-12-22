@@ -3,8 +3,8 @@
 ``rag_engine`` powers Steps 3-5 of the app: semantic search, single-turn QA, and
 conversational (history-aware) RAG. It reopens an index built by ``vector_indexer``
 using the same embedding model, retrieves relevant chunks, and generates answers
-with a chat model resolved through LangChain's ``init_chat_model`` (with an
-offline echo fallback). It does not depend on Streamlit or any other UI.
+with a chat model resolved through LangChain's ``init_chat_model``. It does not
+depend on Streamlit or any other UI.
 """
 
 from __future__ import annotations
@@ -12,7 +12,6 @@ from __future__ import annotations
 from rag_engine.catalog import (
     CHAT_MODEL_OPTIONS,
     DEFAULT_CHAT_MODEL,
-    ECHO_MODEL,
     ChatModelInfo,
     get_chat_model_info,
 )
@@ -69,7 +68,6 @@ __all__ = [
     "CHAT_MODEL_OPTIONS",
     "CONVERSATIONAL_PROMPT_FIELDS",
     "DEFAULT_CHAT_MODEL",
-    "ECHO_MODEL",
     "RERANKER_REUSED",
     "ChatModelInfo",
     "ChatModelUnavailable",

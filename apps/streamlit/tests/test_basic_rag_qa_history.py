@@ -22,7 +22,7 @@ def _record(**overrides: object) -> BasicQaRecord:
         "index_folder": "vector_1",
         "index_run": "2026-07-04_10-00-00",
         "embedding_model": "titan",
-        "llm_model": "echo",
+        "llm_model": "gpt-4o-mini",
         "tone": "Neutral",
         "top_k": 5,
         "question": "What is X?",

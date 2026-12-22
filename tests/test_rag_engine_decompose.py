@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from langchain_core.language_models import SimpleChatModel
 
-from rag_engine.catalog import ECHO_MODEL
 from rag_engine.config import ConversationalConfig, ConversationalPrompts
 from rag_engine.decompose import looks_multi_part, plan_queries, update_state
 from rag_engine.models import ConversationState
@@ -40,14 +39,6 @@ def test_looks_multi_part_detects_signals() -> None:
 
 def test_looks_multi_part_single_question_is_false() -> None:
     assert looks_multi_part("What is the capital of France?") is False
-
-
-def test_plan_queries_offline_is_degraded() -> None:
-    plan = plan_queries(_BoomModel(), _STATE, "hi", ConversationalConfig(), model_id=ECHO_MODEL)
-
-    assert plan.sub_questions == ["hi"]
-    assert plan.degraded is True
-    assert any(w.code == "rag.chat.plan_skipped_offline" for w in plan.warnings)
 
 
 def test_plan_queries_disabled_is_degraded_without_warning() -> None:
@@ -144,22 +135,6 @@ def test_plan_queries_model_error_is_degraded() -> None:
     assert any(w.code == "rag.chat.plan_unparsable" for w in plan.warnings)
 
 
-def test_update_state_offline_appends_recent_without_summary() -> None:
-    state = ConversationState(summary="prior")
-    result = update_state(
-        _BoomModel(),
-        state,
-        "resolved q",
-        "answer",
-        ConversationalConfig(),
-        model_id=ECHO_MODEL,
-        turn_index=10,
-    )
-
-    assert result.recent_resolved == ("resolved q",)
-    assert result.summary == "prior"  # not summarized offline
-
-
 def test_update_state_early_turn_skips_summary() -> None:
     config = ConversationalConfig(state_summary_start_turn=4)
     result = update_state(
@@ -217,7 +192,7 @@ def test_update_state_caps_summary_words() -> None:
 def test_update_state_recent_window_capped() -> None:
     config = ConversationalConfig(plan_recent_turns=2)
     state = ConversationState(recent_resolved=("q1", "q2"))
-    result = update_state(_BoomModel(), state, "q3", "a", config, model_id=ECHO_MODEL, turn_index=0)
+    result = update_state(_BoomModel(), state, "q3", "a", config, model_id="aux", turn_index=0)
 
     assert result.recent_resolved == ("q2", "q3")
 
@@ -230,7 +205,7 @@ def test_update_state_accumulates_asked_questions() -> None:
         "resolved",
         "a",
         ConversationalConfig(),
-        model_id=ECHO_MODEL,
+        model_id="aux",
         turn_index=0,
         asked_this_turn=["q2a", "q2b"],
     )
@@ -245,7 +220,7 @@ def test_update_state_records_resolved_question_when_no_sub_questions() -> None:
         "the resolved question",
         "a",
         ConversationalConfig(),
-        model_id=ECHO_MODEL,
+        model_id="aux",
         turn_index=0,
     )
 
@@ -260,7 +235,7 @@ def test_update_state_asked_history_dedupes_case_insensitively() -> None:
         "r",
         "a",
         ConversationalConfig(),
-        model_id=ECHO_MODEL,
+        model_id="aux",
         turn_index=0,
         asked_this_turn=["what is ctp?", "New one"],
     )
@@ -277,7 +252,7 @@ def test_update_state_caps_asked_history() -> None:
         "newest",
         "a",
         ConversationalConfig(),
-        model_id=ECHO_MODEL,
+        model_id="aux",
         turn_index=0,
         asked_this_turn=["newest"],
     )

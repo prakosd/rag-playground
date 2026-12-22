@@ -33,7 +33,7 @@ def _controls(**overrides) -> ConversationalControls:
         top_k=6,
         tone="Formal",
         reranker="llm",
-        aux_model_id="echo",
+        aux_model_id="gpt-4o-mini",
         decomposition_limit=1,
         followup_show_count=4,
         inspect=True,
@@ -58,7 +58,7 @@ def test_build_config_maps_controls() -> None:
     assert config.rag.llm_model == "gpt-4o"
     assert config.rag.top_k == 6
     assert config.reranker == "llm"
-    assert config.aux_model_id == "echo"
+    assert config.aux_model_id == "gpt-4o-mini"
     assert config.plan_enabled is False
     assert config.followups_enabled is True
     assert config.followup_show_count == 4

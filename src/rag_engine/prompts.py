@@ -649,7 +649,7 @@ def invoke_text_with_usage(
 
     Shared by the Step 5 auxiliary-model callers (planning, re-ranking, follow-ups,
     answerability, state) so each stage can record its token cost. Usage is
-    ``None`` when the provider reports none (e.g. the offline echo model). A
+    ``None`` when the provider reports none. A
     non-empty *system_directive* (e.g. Nemotron's ``/no_think``) leads the request
     as a system message.
     """
@@ -663,7 +663,7 @@ def extract_token_usage(message: object) -> TokenUsage | None:
     """Return the token counts a LangChain reply reported, or None when absent.
 
     Reads the standard ``usage_metadata`` an AI message carries (input/output/
-    total tokens). The offline echo model and providers that omit usage yield
+    total tokens). Providers that omit usage yield
     ``None`` so a UI shows "n/a" instead of a fabricated count.
     """
     usage = getattr(message, "usage_metadata", None)

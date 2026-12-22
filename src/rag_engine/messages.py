@@ -19,10 +19,8 @@ __all__ = [
     "CODE_GENERATION_FAILED",
     "CODE_INDEX_NOT_FOUND",
     "CODE_INDEX_UNREADABLE",
-    "CODE_MODEL_FALLBACK_ECHO",
     "CODE_MODEL_UNAVAILABLE",
     "CODE_NO_CONTEXT",
-    "CODE_PLAN_SKIPPED_OFFLINE",
     "CODE_PLAN_UNPARSABLE",
     "CODE_PROGRESS_ANSWER",
     "CODE_PROGRESS_PLAN",
@@ -41,10 +39,8 @@ __all__ = [
     "followups_none_valid",
     "index_not_found",
     "index_unreadable",
-    "model_fallback_echo",
     "model_unavailable",
     "no_context",
-    "plan_skipped_offline",
     "plan_unparsable",
     "progress_answer",
     "progress_plan",
@@ -60,13 +56,11 @@ CODE_INDEX_NOT_FOUND = "rag.index_not_found"
 CODE_INDEX_UNREADABLE = "rag.index_unreadable"
 CODE_EMBEDDING_UNAVAILABLE = "rag.embedding_unavailable"
 CODE_MODEL_UNAVAILABLE = "rag.model_unavailable"
-CODE_MODEL_FALLBACK_ECHO = "rag.model_fallback_echo"
 CODE_RETRIEVAL_FAILED = "rag.retrieval_failed"
 CODE_GENERATION_FAILED = "rag.generation_failed"
 CODE_NO_CONTEXT = "rag.no_context"
 CODE_EMPTY_QUESTION = "rag.empty_question"
 CODE_SSL_CERTIFICATE = "rag.ssl_certificate"
-CODE_PLAN_SKIPPED_OFFLINE = "rag.chat.plan_skipped_offline"
 CODE_PLAN_UNPARSABLE = "rag.chat.plan_unparsable"
 CODE_AUX_MODEL_FALLBACK = "rag.chat.aux_model_fallback"
 CODE_RERANK_UNAVAILABLE = "rag.rerank.unavailable"
@@ -126,17 +120,6 @@ def model_unavailable(model: str, detail: str) -> LibraryMessage:
     )
 
 
-def model_fallback_echo(requested_model: str, detail: str) -> LibraryMessage:
-    return _warn(
-        CODE_MODEL_FALLBACK_ECHO,
-        f"The selected chat model could not be used: {detail} "
-        "Falling back to the offline echo model, which repeats the question "
-        "instead of generating an answer.",
-        requested_model=requested_model,
-        detail=detail,
-    )
-
-
 def no_context() -> LibraryMessage:
     return _warn(
         CODE_NO_CONTEXT,
@@ -162,14 +145,6 @@ def classify_generation_failure(detail: str) -> LibraryMessage:
             detail=detail,
         )
     return _error(CODE_GENERATION_FAILED, f"Generating the answer failed: {detail}", detail=detail)
-
-
-def plan_skipped_offline() -> LibraryMessage:
-    return _warn(
-        CODE_PLAN_SKIPPED_OFFLINE,
-        "Query planning was skipped because the offline echo model was used; "
-        "the question was answered as a single query.",
-    )
 
 
 def plan_unparsable() -> LibraryMessage:

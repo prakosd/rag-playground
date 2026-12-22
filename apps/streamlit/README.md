@@ -271,7 +271,8 @@ Live charts are native Streamlit charts rendered right before the Activity log p
 
 For reload-safe chart history, the app prefers `progress_history.jsonl` (written by the core crawler
 in each crawl's `logs/` subdirectory) and falls back to in-memory samples captured from live events
-when that file is not available yet.
+when that file is not available yet. On a browser refresh mid-crawl the re-attached session reseeds
+its in-memory history from that file, so the chart keeps the full series instead of a single point.
 
 ---
 

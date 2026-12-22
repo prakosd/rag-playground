@@ -115,13 +115,13 @@ def test_conversational_config_strips_language() -> None:
 def test_conversational_config_accepts_custom_values() -> None:
     config = ConversationalConfig(
         rag=RagConfig(top_k=8),
-        aux_model_id="echo",
+        aux_model_id="gpt-4o-mini",
         reranker="llm",
         followup_min_score=0.7,
         followup_drop_score=0.3,
     )
 
     assert config.rag.top_k == 8
-    assert config.aux_model_id == "echo"
+    assert config.aux_model_id == "gpt-4o-mini"
     assert config.reranker == "llm"
     assert config.followup_min_score == 0.7

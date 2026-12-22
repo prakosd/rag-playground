@@ -18,6 +18,7 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from rag_engine import (
+    ChatModelUnavailable,
     ChatTurn,
     ConversationalConfig,
     ConversationState,
@@ -234,15 +235,19 @@ def generate(request: GenerateRequest) -> StreamingResponse:
 
     Emits ``{"token": ...}`` frames while the model streams, then a final
     ``{"done": true, "usage": ..., "model_used": ..., "warnings": [...]}`` frame. A
-    generation failure becomes a single ``{"error": {...}}`` frame. The model is
-    resolved here (echo fallback plus its warning), so the client never needs
-    credentials — it just renders what streams back.
+    generation failure — or an unavailable model (no credentials) — becomes a single
+    ``{"error": {...}}`` frame the client localizes by code.
     """
-    resolved, warnings = resolve_chat_model(request.llm_model or "")
-    directive = thinking_disabled_system_directive(resolved.model_id)
-    generation = stream_prompt(resolved.model, request.prompt, system_directive=directive)
 
     def frames() -> Iterator[str]:
+        try:
+            resolved, warnings = resolve_chat_model(request.llm_model or "")
+        except ChatModelUnavailable as exc:
+            error = rag_messages.model_unavailable(request.llm_model or "", str(exc)).as_dict()
+            yield json.dumps({"error": error}) + "\n"
+            return
+        directive = thinking_disabled_system_directive(resolved.model_id)
+        generation = stream_prompt(resolved.model, request.prompt, system_directive=directive)
         stream: Iterator[str] | None = None
         try:
             stream = iter(generation)

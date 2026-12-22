@@ -189,6 +189,25 @@ def load_persisted_progress_history(crawl_root: Path | None) -> list[dict[str, o
     return rows
 
 
+def build_reattached_progress_history(
+    crawl_root: Path | None,
+    latest_event: Mapping[str, object] | None,
+    *,
+    started_at: datetime | None,
+) -> list[dict[str, object]]:
+    """Rebuild live chart history after a browser refresh re-attaches a running crawl.
+
+    A refresh resets the in-memory ``progress_chart_history``. Seeding it with only the
+    single latest event lets :func:`prefer_persisted_history` discard the complete on-disk
+    series in favour of that one point, so the chart renders blank/partial. Loading the
+    persisted history first (then appending the latest event) keeps the full series visible.
+    """
+    history = load_persisted_progress_history(crawl_root)
+    if latest_event:
+        history = append_live_progress_sample(history, latest_event, started_at=started_at)
+    return history
+
+
 def prepare_cumulative_chart_rows(
     history: Sequence[Mapping[str, object]],
 ) -> list[dict[str, object]]:

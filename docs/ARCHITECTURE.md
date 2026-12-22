@@ -33,8 +33,8 @@ flowchart LR
   S2 --> S3["③ Search<br/>rag_engine"]
   S2 --> S4["④ Q&A<br/>rag_engine"]
   S2 --> S5["⑤ Chat<br/>rag_engine"]
-  S3 --> Ans["Cited answer"]
-  S4 --> Ans
+  S3 --> Passages["Matching passages"]
+  S4 --> Ans["Cited answer"]
   S5 --> Ans
 ```
 
@@ -143,7 +143,7 @@ flowchart TD
   Query["user query / question"] --> Retrieve["retrieve()<br/>load_manifest + resolve_embedding"]
   Retrieve --> Chroma["VectorSearcher<br/>ChromaSearcher → langchain-chroma"]
   Chroma --> Chunks["RetrievedChunk[] (+ scores)"]
-  Chunks --> Resolve["resolve_chat_model<br/>init_chat_model · echo fallback"]
+  Chunks --> Resolve["resolve_chat_model<br/>init_chat_model"]
   Resolve --> Generate["prompt | model | parser<br/>(defensive prompt)"]
   Generate --> Answer["RagAnswer<br/>answer + sources + warnings/errors"]
 ```
@@ -199,7 +199,7 @@ sequenceDiagram
   It returns a `ConversationalAnswer` (answer + `QueryPlan` + sources + `ValidatedFollowup`s
   + next `ConversationState` + per-stage `timings`, `token_usage`, and `prompt_traces`). Every
   stage's built-in prompt is overridable via `ConversationalConfig.prompts`, and every stage
-  degrades safely (offline model, missing re-rank dependency, unparsable output) with a
+  degrades safely (missing re-rank dependency, unparsable output, no small aux model) with a
   recorded warning rather than an error. Heavy chat/auxiliary models and the vector searcher
   are cached app-side (`rag_shared/resource_cache.py`) and injected through `rag_engine`'s
   resolver/retriever hooks. For the full stage/prompt/token contract see
@@ -219,9 +219,10 @@ falls back to Step 4's pure-similarity order.
 Both Step 4 and Step 5 inject the active UI language (default English) into the answer
 prompt, so generated replies match the selected UI language.
 
-When a cloud chat model is unavailable, `resolve_chat_model` falls back to an offline
-echo model (which repeats the question) and records a warning, so the workflow runs
-with no credentials. See [src/rag_engine/README.md](../src/rag_engine/README.md).
+When a cloud chat model is unavailable, `resolve_chat_model` raises `ChatModelUnavailable`;
+the QA/chat flow turns that into a `rag.model_unavailable` error (no answer). So Steps 4–5
+need a configured cloud model, while Steps 1–3 run offline. See
+[src/rag_engine/README.md](../src/rag_engine/README.md).
 
 ## Library layers
 

@@ -2,13 +2,21 @@
 
 ← Back to [README](../README.md)
 
+## TL;DR
+
+| | |
+| --- | --- |
+| **What this covers** | The crawl config models (`CrawlerConfig` / `PageConfig`), the output folder layout, and the environment/secret settings the Streamlit app reads. |
+| **Most people only set** | Crawl **URLs**, **limit**, and **depth** (Step 1); the **embedding model** (Step 2); the **chat model**, **top_k**, and **temperature** (Steps 3-5). |
+| **Where settings live** | Non-secret deployment defaults load `.env.defaults` → `.env` → environment; secrets stay in `.env` / `.streamlit/secrets.toml` only. |
+
 This page documents the crawl configuration models and the output structure. For
 vector-index (Step 2) configuration, see
 [src/vector_indexer/README.md](../src/vector_indexer/README.md). For RAG (Steps 3-5)
 configuration — `RagConfig` (`llm_model`, `temperature` 0–2 default `0.0`, `max_tokens`
 default `1024`, `top_k` default `4`) and the chat-model catalog (`CHAT_MODEL_OPTIONS`:
-Bedrock Claude / Amazon Nova / Qwen3, the OpenAI Direct API set (e.g. GPT-4o mini), and
-the offline echo model) — see [src/rag_engine/README.md](../src/rag_engine/README.md).
+Bedrock Claude / Amazon Nova / Qwen3, and the OpenAI Direct API set (e.g. GPT-4o mini)) —
+see [src/rag_engine/README.md](../src/rag_engine/README.md).
 
 ## Environment configuration & secrets (Streamlit app)
 
@@ -63,7 +71,7 @@ crawl/index/RAG config models.
 | `BASIC_RAG_QA_PROMPT_TEMPLATE_FILE` | `apps/streamlit/config/basic_rag_qa_prompt.txt` | Path (relative to the repo root) to the Step 4 default prompt template (a customer-service persona); edit it to reword the generated prompt without a code change. A per-session template saved from the app's **Edit template** editor takes precedence; a missing/empty file, or one missing a `{question}`/`{start}`/`{knowledge}`/`{end}`/`{tone}`/`{language}` field, falls back to the built-in library default. The active UI language fills `{language}` so the generated answer follows the UI language. |
 | `BASIC_RAG_QA_SESSION_TOKEN_QUOTA` | `5700000` | Per-session token budget shown on the Step 4 Token usage panel (drives Quota and Usage). Set to ~`BASIC_RAG_QA_SESSION_COST_QUOTA` worth of tokens at the average small-model price (~$0.176/1M) so the token % and $ % roughly agree; display-only — it never blocks sending |
 | `BASIC_RAG_QA_SESSION_COST_QUOTA` | `1.0` | Per-session USD cost budget shown beside the token quota (drives the panel's `$` Usage %); display-only — it never blocks sending. Override per deploy via env or `secrets.toml` |
-| `RAG_LLM_MODELS` | `apac.amazon.nova-micro-v1:0,…,qwen.qwen3-32b-v1:0,…,gpt-4o` | **Fallback** language-model list for the RAG pages (comma-separated `rag_engine` catalog ids, in order). The picker is normally driven by `apps/streamlit/config/model_pricing.yaml` filtered to `RAG_LLM_SIZE_BANDS`; this list is used only when that config is missing/empty. The offline echo model is the silent fallback and is intentionally not listed |
+| `RAG_LLM_MODELS` | `apac.amazon.nova-micro-v1:0,…,qwen.qwen3-32b-v1:0,…,gpt-4o` | **Fallback** language-model list for the RAG pages (comma-separated `rag_engine` catalog ids, in order). The picker is normally driven by `apps/streamlit/config/model_pricing.yaml` filtered to `RAG_LLM_SIZE_BANDS`; this list is used only when that config is missing/empty. All entries are cloud models |
 | `RAG_DEFAULT_LLM_MODEL` | `apac.amazon.nova-lite-v1:0` | Language model pre-selected on the RAG pages |
 | `RAG_LLM_SIZE_BANDS` | `XS,Small` | Size bands shown in the RAG model picker (comma-separated: XS, Small, Medium, Large, XL, Frontier); models outside these bands are hidden. Per-model metadata + pricing live in `apps/streamlit/config/model_pricing.yaml` |
 | `SEMANTIC_SEARCH_TOP_N` | `5` | Ranked matches shown on the Search page |
@@ -128,7 +136,8 @@ environment variables read by their SDKs:
 | `CRAWL_PROXIES` | Optional comma-separated proxy URLs (direct-first escalation) for Step 1 crawling; used on every retry round (not the initial crawl) |
 
 Locally, copy `.env.example` to `.env` (git-ignored) and fill them in. Leave them
-blank to run fully offline (local embeddings + echo chat model).
+blank to run Steps 1–3 offline with local embeddings; Steps 4–5 then need cloud chat
+credentials to generate answers.
 
 **Bedrock model access & IDs.** The Bedrock chat-model IDs are Region-specific: Nova
 and Claude use APAC cross-Region inference profiles (`apac.*`) and Qwen3 is offered
@@ -139,7 +148,11 @@ exact inference-profile/model ID on the model's card (or via
 that is unavailable in your Region returns *"The provided model identifier is
 invalid"*; a model the provider has marked **Legacy** returns an *"upgrade to an
 active model"* error — replace it with a currently-active model in `RAG_LLM_MODELS`
-and `RAG_DEFAULT_LLM_MODEL`.
+and `RAG_DEFAULT_LLM_MODEL`. The **embedding** model (`amazon.titan-embed-text-v2:0`)
+likewise needs Bedrock access in your Region; if semantic search fails with
+`ValidationException: Operation not allowed`, see the [Bedrock embeddings
+troubleshooting](AWS_DEPLOYMENT.md#bedrock-embeddings-validationexception-operation-not-allowed)
+note.
 
 ### Anti-bot escalation (Step 1 crawling)
 

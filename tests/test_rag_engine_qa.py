@@ -4,11 +4,11 @@ from pathlib import Path
 
 from rag_engine import messages
 from rag_engine.config import RagConfig
-from rag_engine.llm import ResolvedChatModel
-from rag_engine.llm.echo import build_echo_chat_model
+from rag_engine.llm import ChatModelUnavailable, ResolvedChatModel
 from rag_engine.models import RetrievedChunk
 from rag_engine.qa import answer_question, generate_answer, generate_from_prompt, stream_prompt
 from rag_engine.retrieval import RetrievalResult
+from tests.conftest import make_fake_chat_model
 
 _CHUNKS = [
     RetrievedChunk(
@@ -20,8 +20,12 @@ _CHUNKS = [
 ]
 
 
-def _echo_resolver(model_id: str, *, temperature: float = 0.0, max_tokens: int = 1024):
-    return ResolvedChatModel(model=build_echo_chat_model(), model_id="echo"), []
+def _fake_resolver(model_id: str, *, temperature: float = 0.0, max_tokens: int = 1024):
+    return ResolvedChatModel(model=make_fake_chat_model(), model_id="fake"), []
+
+
+def _unavailable_resolver(model_id: str, *, temperature: float = 0.0, max_tokens: int = 1024):
+    raise ChatModelUnavailable("no credentials")
 
 
 def _boom_resolver(model_id: str, *, temperature: float = 0.0, max_tokens: int = 1024):
@@ -83,8 +87,8 @@ def test_generate_from_prompt_leads_with_no_think_system_message() -> None:
     assert isinstance(sink[0][0], SystemMessage) and sink[0][0].content == "/no_think"
 
 
-def test_generate_answer_with_echo_includes_question() -> None:
-    answer = generate_answer(build_echo_chat_model(), "What is the capital?", _CHUNKS)
+def test_generate_answer_includes_question() -> None:
+    answer = generate_answer(make_fake_chat_model(), "What is the capital?", _CHUNKS)
 
     assert "What is the capital?" in answer
 
@@ -98,10 +102,10 @@ def test_answer_question_happy_path(tmp_path: Path) -> None:
         "What is the capital?",
         RagConfig(),
         retriever=retriever,
-        chat_resolver=_echo_resolver,
+        chat_resolver=_fake_resolver,
     )
 
-    assert answer.model_used == "echo"
+    assert answer.model_used == "fake"
     assert answer.sources == _CHUNKS
     assert "What is the capital?" in answer.answer
     assert not answer.errors
@@ -125,11 +129,28 @@ def test_answer_question_surfaces_retrieval_errors(tmp_path: Path) -> None:
         "q",
         RagConfig(),
         retriever=retriever,
-        chat_resolver=_echo_resolver,
+        chat_resolver=_fake_resolver,
     )
 
     assert any(e.code == messages.CODE_INDEX_NOT_FOUND for e in answer.errors)
     assert answer.answer == ""
+
+
+def test_answer_question_surfaces_model_unavailable(tmp_path: Path) -> None:
+    def retriever(run_dir, query, config):
+        return RetrievalResult(chunks=_CHUNKS)
+
+    answer = answer_question(
+        tmp_path,
+        "What is the capital?",
+        RagConfig(),
+        retriever=retriever,
+        chat_resolver=_unavailable_resolver,
+    )
+
+    assert any(e.code == messages.CODE_MODEL_UNAVAILABLE for e in answer.errors)
+    assert answer.answer == ""
+    assert answer.sources == _CHUNKS
 
 
 def test_answer_question_handles_generation_failure(tmp_path: Path) -> None:
@@ -148,10 +169,10 @@ def test_answer_question_handles_generation_failure(tmp_path: Path) -> None:
     assert answer.answer == ""
 
 
-def test_stream_prompt_with_echo_streams_text_without_usage() -> None:
+def test_stream_prompt_streams_text_without_usage() -> None:
     from rag_engine.qa import stream_prompt
 
-    generation = stream_prompt(build_echo_chat_model(), "Question:\nHi\n\nAnswer:")
+    generation = stream_prompt(make_fake_chat_model(), "Question:\nHi\n\nAnswer:")
     streamed = "".join(generation)
 
     assert "Hi" in streamed
@@ -159,10 +180,10 @@ def test_stream_prompt_with_echo_streams_text_without_usage() -> None:
     assert generation.usage is None
 
 
-def test_generate_from_prompt_with_echo_returns_text_without_usage() -> None:
+def test_generate_from_prompt_returns_text_without_usage() -> None:
     from rag_engine.qa import generate_from_prompt
 
-    text, usage = generate_from_prompt(build_echo_chat_model(), "Question:\nHello\n\nAnswer:")
+    text, usage = generate_from_prompt(make_fake_chat_model(), "Question:\nHello\n\nAnswer:")
 
     assert "Hello" in text
     assert usage is None

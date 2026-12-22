@@ -65,7 +65,7 @@ def _controls(**overrides: object) -> ConversationalControls:
         "top_k": 6,
         "tone": "Formal",
         "reranker": "llm",
-        "aux_model_id": "echo",
+        "aux_model_id": "gpt-4o-mini",
         "decomposition_limit": 3,
         "followup_show_count": 4,
         "inspect": True,

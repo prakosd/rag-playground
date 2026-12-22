@@ -2,13 +2,14 @@
 
 ← Back to [README](../README.md) · see also [ARCHITECTURE.md](ARCHITECTURE.md) · [CLOUD_DEPLOYMENT.md](CLOUD_DEPLOYMENT.md)
 
-A portfolio write-up of **what** this project solves, **how** it is engineered, the
-**results**, and **how it was built** — an experiment in agentic, AI-assisted software
-engineering. Written to be readable by both engineers and non-technical reviewers.
+A case study of **what** this project solves, **how** it is engineered, and the
+**results**. For the story of *how it was built* — an experiment in agentic, AI-assisted
+software engineering — see **[How it was built](HOW_IT_WAS_BUILT.md)**. Written to be
+readable by both engineers and non-technical reviewers.
 
 > **One line:** turn messy public websites into **grounded, cited, injection-resistant
-> answers** — crawl → index → search → ask → converse — runnable **offline**, shipped as
-> small independent libraries plus a browser app.
+> answers** — crawl → index → search → ask → converse — with **offline** crawling,
+> indexing, and search, shipped as small independent libraries plus a browser app.
 
 ---
 
@@ -17,11 +18,11 @@ engineering. Written to be readable by both engineers and non-technical reviewer
 | | |
 | --- | --- |
 | **What** | An end-to-end Retrieval-Augmented Generation (RAG) playground: crawl a site → build a vector index → semantic search → grounded Q&A → history-aware chat. |
-| **Why it's interesting** | Works **offline** (no cloud key needed), defends against **prompt injection** from crawled text, and is split into **reusable libraries** a non-Streamlit UI can drive. |
+| **Why it's interesting** | Crawls, indexes, and searches **offline** (answer generation uses a cloud LLM), defends against **prompt injection** from crawled text, and is split into **reusable libraries** a non-Streamlit UI can drive. |
 | **Stack** | Python 3.11–3.14 · Crawl4AI/Playwright · LangChain · ChromaDB · Streamlit · FastAPI · pydantic v2 · pytest/ruff. |
 | **Scale** | ~36k lines of library/app code, **2,000+ tests** (~1:1 test-to-code), 6 import packages, boundary-enforced layering. |
 | **Live demo** | <https://rag-playground-prakosd.streamlit.app/> |
-| **How it was built** | Most code authored by **GitHub Copilot** working as an agent; my role was architect, instruction-writer, reviewer, and tester. |
+| **How it was built** | Most code authored by **GitHub Copilot** working as an agent; my role was architect, instruction-writer, reviewer, and tester — see [How it was built](HOW_IT_WAS_BUILT.md). |
 
 ---
 
@@ -42,7 +43,8 @@ product docs, and FAQs. Doing that well is deceptively hard:
 
 ## The solution
 
-An offline-capable RAG pipeline exposed as **five independent, single-purpose libraries**
+A RAG pipeline — offline crawling, indexing, and search, with cloud-powered answers —
+exposed as **five independent, single-purpose libraries**
 plus a thin Streamlit app, so each stage is understandable, testable, and reusable:
 
 1. **Crawl → Markdown** (`crawl4md`): drives a real browser, extracts the *main* content
@@ -56,7 +58,7 @@ plus a thin Streamlit app, so each stage is understandable, testable, and reusab
 4. **Shared foundations** (`artifact_store`, `log4py`): pure-stdlib naming/path-safety/
    archive helpers and a zero-dependency logging layer every package can use.
 
-**Engineering decisions that make it portfolio-worthy:**
+**Engineering decisions worth highlighting:**
 
 - **Strict separation of concerns.** Libraries never import the UI; the Streamlit app is
   just one adapter. This is **enforced by boundary tests**, so the layering can't silently
@@ -64,9 +66,10 @@ plus a thin Streamlit app, so each stage is understandable, testable, and reusab
 - **Atomic, opt-in dependencies.** The base install has **zero third-party dependencies**;
   each capability is an extra (`[crawl]`, `[vector]`, `[bedrock]`, `[openai]`, `[rag]`,
   `[rerank]`, `[s3]`). You never download a browser stack just to build an index.
-- **Graceful degradation.** With no cloud credentials, an **offline echo model** and a
-  default embedder keep every step runnable; a mis-configured cloud key fails with a clear,
-  localized message instead of crashing.
+- **Graceful degradation.** Crawling, indexing, and semantic search run without any LLM;
+  when no cloud model is configured, Steps 4–5 surface a clear, localized **"configure a
+  cloud model"** message instead of crashing or faking an answer. A mis-configured cloud
+  key fails the same clear way.
 - **Structured, localizable messaging.** Libraries emit stable message **codes** (never UI
   strings); the app localizes them (English + Indonesian), so the libraries stay UI- and
   language-agnostic.
@@ -90,32 +93,6 @@ plus a thin Streamlit app, so each stage is understandable, testable, and reusab
   OCR, chunking/embeddings, vector search, re-ranking, conversational memory, query
   decomposition, prompt-injection defense, and token/cost accounting.
 
-## How it was built — agentic AI development
-
-Most of the code in this repository was **authored by GitHub Copilot acting as a coding
-agent.** My role as the project owner was the part that actually determines quality:
-
-- **Architecting** the system — the library boundaries, the data flow, and the
-  separation that keeps it maintainable.
-- **Writing precise instructions and skills** — the repository-level
-  [copilot-instructions](../.github/copilot-instructions.md), per-module instruction files,
-  and reusable agent skills that steer the AI toward the project's conventions.
-- **Reviewing every change** — reading diffs for correctness, simplicity, and adherence to
-  the conventions, and sending work back when it drifted.
-- **Testing and verifying** — insisting on reproducing tests for bugs, high coverage, and
-  clean lint before anything is "done."
-
-In other words, this project is a **double showcase**: it demonstrates a non-trivial RAG
-system *and* a repeatable way of working — using agentic AI to design, build, and verify
-real software while a human owns the architecture, specification, review, and quality gate.
-
-### Skills demonstrated
-
-System design & clean architecture · RAG and LLM application engineering · prompt-injection
-defense · Python library design & packaging · test-driven, high-coverage development ·
-CI/CD · cloud architecture (AWS, 3-tier) · technical writing · **directing and reviewing AI
-coding agents** (specification, orchestration, quality control).
-
 ---
 
 ## Explore further
@@ -123,6 +100,7 @@ coding agents** (specification, orchestration, quality control).
 - **Try it:** [live demo](https://rag-playground-prakosd.streamlit.app/) ·
   [run it locally](../README.md#set-up-local-development)
 - **Understand it:** [ARCHITECTURE.md](ARCHITECTURE.md) (helicopter → magnified views)
+- **See how it was built:** [HOW_IT_WAS_BUILT.md](HOW_IT_WAS_BUILT.md) (agentic AI development · vibe vs agentic coding)
 - **Deploy it:** [CLOUD_DEPLOYMENT.md](CLOUD_DEPLOYMENT.md) ·
   [AWS_DEPLOYMENT.md](AWS_DEPLOYMENT.md) · [CI/CD](CICD_GITHUB_ACTIONS.md)
 - **Extend it:** [BUILDING_ANOTHER_UI.md](BUILDING_ANOTHER_UI.md)

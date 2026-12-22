@@ -68,11 +68,9 @@ STRINGS_EN: Strings = {
     "RAG_LLM_LABEL": "Answer model",
     "RAG_LLM_HELP": (
         "The chat model that writes the answer. Cloud models (☁️‣🔑) need an API key set "
-        "in the config file — see the README for how to configure it. If it is "
-        "unavailable, the app falls back to the offline echo model, which just repeats the "
-        "prompt back so you can try the app with no setup."
+        "in the config file — see the README for how to configure it. Without a working "
+        "cloud model, Steps 4–5 cannot generate answers (Steps 1–3 still run offline)."
     ),
-    "RAG_LLM_TAG_OFFLINE": "💻 Offline (echo)",
     "RAG_LLM_TAG_CLOUD": "☁️‣🔑",
     "RAG_LLM_SIZE_SMALL": "Small",
     "RAG_LLM_SIZE_MEDIUM": "Medium",
@@ -141,8 +139,8 @@ STRINGS_EN: Strings = {
     "BASIC_QA_LLM_HELP": (
         "The language model that reads the prompt and writes the answer. Cloud models "
         "(☁️‣🔑) need an API key set in the config file — see the README for how to "
-        "configure it. Without one, the app falls back to the offline echo model, which just "
-        "repeats the prompt back so you can try the app with no setup."
+        "configure it. Without a working cloud model, this step cannot generate an answer "
+        "(crawling, indexing, and semantic search still run offline)."
     ),
     "BASIC_QA_TOP_RESULTS_LABEL": "Top results",
     "BASIC_QA_TOP_RESULTS_HELP": (
@@ -613,11 +611,11 @@ STRINGS_EN: Strings = {
     "FORM_RETRIES_HELP": "Tries failed pages again after a cooldown.",
     "FORM_OUTPUT_FORMAT_LABEL": "Output format",
     "FORM_OUTPUT_FORMAT_HELP": "Choose Markdown for formatted text or TXT for plain text.",
-    "FORM_EXTRACT_MAIN_LABEL": "Extract main content only",
+    "FORM_EXTRACT_MAIN_LABEL": "Main content only",
     "FORM_EXTRACT_MAIN_HELP": (
         "Keeps article/product text and strips most menus, footers, and sidebars."
     ),
-    "FORM_SCAN_ONLY_LABEL": "Scan only (map the site, skip content)",
+    "FORM_SCAN_ONLY_LABEL": "Scan only",
     "FORM_SCAN_ONLY_HELP": (
         "Quickly map a site's structure without saving any page content. The crawler visits "
         "pages and follows their links to build the 3D 'universe' view, so you can see how big "
@@ -1029,6 +1027,10 @@ STRINGS_EN: Strings = {
             "Playwright browser binaries are missing in this Python environment. "
             "Install Chromium and then retry the crawl:\n"
             "playwright install --with-deps chromium"
+        ),
+        "rag.model_unavailable": (
+            "Configure a cloud model to generate answers (Steps 4–5 need one; "
+            "Steps 1–3 run offline). The model {model} is unavailable: {detail}"
         ),
         "rag.progress.plan": ":material/account_tree: Breaking your question into parts…",
         "rag.progress.retrieve": ":material/search: Searching the knowledge base…",

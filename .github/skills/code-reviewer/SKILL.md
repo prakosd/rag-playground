@@ -67,7 +67,7 @@ Walk through every item. Flag violations with file + line.
 ### 7. Tests
 - Every code change has a test (happy path + key edge cases). Bug fixes need a reproducing test.
 - Tests are focused — flag tests that assert too many unrelated things.
-- No real network, no real filesystem outside `tmp_path` / fixtures, and no model downloads (use a fake `Embeddings`; the offline echo chat model for `rag_engine`).
+- No real network, no real filesystem outside `tmp_path` / fixtures, and no model downloads (use a fake `Embeddings`; a deterministic fake chat model for `rag_engine`).
 - For `apps/streamlit/**` tests, enforce the Streamlit Tests policy in `.github/instructions/tests.instructions.md`.
 
 ### 8. Readability

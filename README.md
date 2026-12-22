@@ -3,11 +3,11 @@
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/prakosd/rag-playground)
 [![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://rag-playground-prakosd.streamlit.app/)
 
-> **Live demo:** a hosted instance runs on Streamlit Community Cloud at **<https://rag-playground-prakosd.streamlit.app/>** — crawl a small site, build a searchable index, then ask it questions right in the browser (a built-in offline model answers when no cloud key is set). New here? The [five steps in plain words](#the-five-steps-in-plain-words) below explain what that means.
+> **Live demo:** a hosted instance runs on Streamlit Community Cloud at **<https://rag-playground-prakosd.streamlit.app/>** — crawl a small site, build a searchable index, then ask it questions right in the browser. New here? The [five steps in plain words](#the-five-steps-in-plain-words) below explain what that means.
 
-> **Portfolio / case study:** this project doubles as a hands-on showcase of **agentic, AI-assisted engineering** — most of the code was written by GitHub Copilot while I owned the architecture, the written instructions, the reviews, and the tests. See the **[case study](docs/CASE_STUDY.md)** for the real-world problem it solves, the engineering decisions, and the results.
+> **Case study & how it was built:** this project doubles as a hands-on showcase of **agentic, AI-assisted engineering** — most of the code was written by GitHub Copilot while I owned the architecture, the written instructions, the reviews, and the tests. See the **[case study](docs/CASE_STUDY.md)** for the real-world problem it solves and the results, and **[how it was built](docs/HOW_IT_WAS_BUILT.md)** for the agentic method (including vibe-vs-agentic coding).
 
-A practical RAG playground that bundles five independent Python libraries plus a browser-based Streamlit app. **Step 1** crawls websites into clean Markdown (wrapping [Crawl4AI](https://github.com/unclecode/crawl4ai) with a synchronous Python API) and **Step 2** builds a searchable vector index from those outputs. **Steps 3–5** add semantic search, single-turn RAG Q&A, and conversational (history-aware) RAG over those indexes — all runnable offline with a built-in echo model when no cloud credentials are set.
+A practical RAG playground that bundles five independent Python libraries plus a browser-based Streamlit app. **Step 1** crawls websites into clean Markdown (wrapping [Crawl4AI](https://github.com/unclecode/crawl4ai) with a synchronous Python API) and **Step 2** builds a searchable vector index from those outputs. **Steps 3–5** add semantic search, single-turn RAG Q&A, and conversational (history-aware) RAG over those indexes. Steps 1–3 run fully offline; Steps 4–5 generate answers with a cloud LLM (configure a model and its credentials).
 
 **Naming:** the pip **distribution** is `rag-playground`. The **import packages** are unchanged — `import crawl4md`, `import vector_indexer`, `import rag_engine`, `import artifact_store`, `import log4py` (and `app_support` for the app). Installing `rag-playground` does not create an `import rag_playground`; you import the individual libraries you need.
 
@@ -23,11 +23,11 @@ Think of this as building your own **open-book research assistant**: you give it
 | **4 · Grounded Q&A** | Writes one answer built *only* from those passages, with citations | An open-book exam: answer in your own words, cite the page |
 | **5 · Conversational RAG** | Like Step 4, but it remembers the chat so you can ask follow-ups | A back-and-forth with that same assistant |
 
-> **RAG** stands for *Retrieval-Augmented Generation*. In plain terms: the model first **retrieves** the most relevant pages you crawled, then **generates** an answer from them — so answers stay grounded in your own sources instead of guessed. You can run all five steps **offline**: when no cloud key is set, a built-in "echo" model stands in so nothing breaks.
+> **RAG** stands for *Retrieval-Augmented Generation*. In plain terms: the model first **retrieves** the most relevant pages you crawled, then **generates** an answer from them — so answers stay grounded in your own sources instead of guessed. **Steps 1–3** (crawl, index, semantic search) run fully **offline**; **Steps 4–5** generate answers, so they need a cloud LLM with its API key configured.
 
 ## How it works (at a glance)
 
-Crawl a website into clean Markdown, turn it into a searchable vector index, then ask questions and get **grounded, cited answers**. All five steps run offline with a built-in echo model when no cloud key is set.
+Crawl a website into clean Markdown, turn it into a searchable vector index, then ask questions and get **grounded, cited answers**. Steps 1–3 run fully offline; Steps 4–5 generate answers with a cloud LLM.
 
 ```mermaid
 flowchart LR
@@ -36,8 +36,8 @@ flowchart LR
   S2 --> S3["③ Semantic search"]
   S2 --> S4["④ Grounded Q&A"]
   S2 --> S5["⑤ Conversational RAG"]
-  S3 --> Ans["Cited answer"]
-  S4 --> Ans
+  S3 --> Passages["Matching passages"]
+  S4 --> Ans["Cited answer"]
   S5 --> Ans
 ```
 
@@ -49,12 +49,12 @@ Want to zoom in? The [architecture guide](docs/ARCHITECTURE.md) goes from this h
 |---|---|
 | [`crawl4md`](src/crawl4md/README.md) | Core crawling library — crawl, extract, sort, write Markdown |
 | [`log4py`](src/log4py/README.md) | Logging base layer — zero-dependency `get_logger`/`configure_logging` (pure stdlib) |
-| [`artifact_store`](src/artifact_store/README.md) | Shared foundation — naming, path safety, archives, crawl-result discovery (pure stdlib) |
+| [`artifact_store`](src/artifact_store/README.md) | Shared helpers every library reuses — consistent file/folder naming, safe path handling, zip archive create/extract, and finding past crawl results (pure standard library, no extra installs) |
 | [`vector_indexer`](src/vector_indexer/README.md) | UI-independent chunking + embedding + vector store (LangChain embeddings + langchain-chroma) |
-| [`rag_engine`](src/rag_engine/README.md) | UI-independent retrieval + RAG — semantic search, QA, and conversational answers (LangChain chat models, offline echo fallback) |
+| [`rag_engine`](src/rag_engine/README.md) | UI-independent retrieval + RAG — semantic search, QA, and conversational answers (LangChain chat models; answer generation needs a cloud LLM) |
 | [`apps/streamlit`](apps/streamlit/README.md) | Browser UI adapter for non-technical users (Steps 1–5 implemented) |
 
-The libraries are UI-independent and enforced separate by boundary tests; the Streamlit app is a reference adapter over them.
+The libraries are UI-independent and kept that way by boundary tests: they do the real work — crawling, indexing, searching, answering — and know nothing about any web UI. The Streamlit app is just **one example front-end**: a thin *adapter* that calls the libraries and renders what they return. You could replace it with a React app, a CLI, or an API server without touching the libraries ("reference adapter" simply means it is the reference example of how to drive them — see [Building another UI](docs/BUILDING_ANOTHER_UI.md)).
 
 ## Features
 
@@ -71,7 +71,7 @@ The libraries are UI-independent and enforced separate by boundary tests; the St
 - **RAG Q&A (Steps 3–4)** — semantic search plus a Basic RAG Q&A page that retrieves knowledge, builds an editable, grounded prompt, and streams a language-model answer with token/latency stats
 - **Conversational RAG (Step 5)** — history-aware chat that decomposes each question, retrieves and re-ranks across the sub-questions, then **streams** a grounded answer with validated follow-ups (both in the app's language) while keeping in-session memory; an optional prompt-injection prevention toggle spotlights + sanitizes retrieved text against a poisoned source, per-stage prompt templates are editable, and a token-usage panel tracks cost
 - **Start from sample data** — a one-click **Sample data** panel imports a ready-made crawl or vector index from `data/fixtures/`, so you can skip Steps 1–2 (crawling and indexing) and jump straight to semantic search and RAG
-- **LangChain backends** — embeddings, vector store, and chat models are wrapped with LangChain; an offline echo model lets RAG run with no cloud credentials
+- **LangChain backends** — embeddings, vector store, and chat models are wrapped with LangChain, so you can swap providers (Amazon Titan/Bedrock, OpenAI) without changing the libraries
 
 ## Set up local development
 
@@ -158,7 +158,7 @@ The samples live in [`data/fixtures/`](data/fixtures). Importing works offline, 
 
 ## Using the app — the five steps
 
-The browser app walks left-to-right through the [pipeline above](#how-it-works-at-a-glance). It works the same whether you run it **locally** (`http://localhost:8501` after [setup](#set-up-local-development)) or open the **[live demo](https://rag-playground-prakosd.streamlit.app/)** — no cloud key required (an offline echo model answers Steps 4–5).
+The browser app walks left-to-right through the [pipeline above](#how-it-works-at-a-glance). It works the same whether you run it **locally** (`http://localhost:8501` after [setup](#set-up-local-development)) or open the **[live demo](https://rag-playground-prakosd.streamlit.app/)**. Steps 1–3 (crawl, index, semantic search) work with no setup; Steps 4–5 generate answers with a cloud LLM.
 
 1. **① Crawl** — paste one or more site URLs, set depth/limit, and start. The app streams progress and writes clean Markdown under `outputs/`.
 2. **② Index** — pick crawl results (or [sample data](#start-from-sample-data-skip-crawling)) and build a vector index, choosing an embedding model (offline default, Amazon Titan, or OpenAI).
@@ -183,11 +183,11 @@ The base install has **zero third-party dependencies** (`artifact_store` is pure
 | Vector index, offline embeddings (`vector_indexer`, langchain-chroma) | `pip install -e ".[vector]"` | **No** |
 | Vector index + Amazon Titan embeddings (langchain-aws) | `pip install -e ".[vector,bedrock]"` | No |
 | Vector index + OpenAI embeddings (langchain-openai) | `pip install -e ".[vector,openai]"` | No |
-| RAG Q&A / chat with the offline echo model (`rag_engine`) | `pip install -e ".[vector,rag]"` | No |
+| RAG Q&A / chat (`rag_engine`; cloud LLM for answers) | `pip install -e ".[vector,rag]"` | No |
 | + Step 5 local cross-encoder re-ranker (`sentence-transformers`) | `pip install -e ".[vector,rag,rerank]"` | No |
 | Everything | `pip install -e ".[all]"` | Yes |
 
-The `bedrock` and `openai` extras now serve both embeddings **and** cloud chat models (via `langchain-aws` / `langchain-openai`); add them alongside `[vector,rag]` to use real LLMs instead of the offline echo model. See [Optional extras](docs/INSTALLATION.md#optional-extras) for the complete matrix (including `s3` and `dev`).
+The `bedrock` and `openai` extras serve both embeddings **and** cloud chat models (via `langchain-aws` / `langchain-openai`); add them alongside `[vector,rag]` to generate answers in Steps 4–5. See [Optional extras](docs/INSTALLATION.md#optional-extras) for the complete matrix (including `s3` and `dev`).
 
 Not yet on PyPI — install from a local clone (above) or straight from GitHub, e.g.:
 
@@ -227,6 +227,7 @@ For step-by-step control, use `ContentExtractor`, `ContentSorter`, and `FileWrit
 | Topic | Doc |
 |---|---|
 | Project story & case study | [docs/CASE_STUDY.md](docs/CASE_STUDY.md) |
+| How it was built (agentic AI) | [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md) |
 | Install & environments | [docs/INSTALLATION.md](docs/INSTALLATION.md) |
 | Configuration & output reference | [docs/CONFIGURATION.md](docs/CONFIGURATION.md) |
 | Architecture & data flow | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |

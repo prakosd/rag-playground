@@ -4,7 +4,7 @@ A follow-up question is first rewritten into a standalone search query using the
 recent conversation (``condense_question``), context is retrieved for that query,
 and the answer is generated with the recent history in the prompt. The pure
 helpers take an already-resolved chat model so a UI can stream and tests run
-offline with the echo model.
+offline with a fake chat model.
 """
 
 from __future__ import annotations
@@ -19,11 +19,11 @@ from typing import TYPE_CHECKING, Any
 from artifact_store import LibraryMessage
 from log4py import get_logger
 from rag_engine import messages
-from rag_engine.catalog import ECHO_MODEL
 from rag_engine.config import ConversationalConfig, RagConfig
 from rag_engine.decompose import plan_queries, update_state
 from rag_engine.followups import suggest_followups, validate_followups
 from rag_engine.llm import (
+    ChatModelUnavailable,
     ResolvedChatModel,
     resolve_auxiliary_model,
     resolve_chat_model,
@@ -334,7 +334,7 @@ class ChatAnswerStream:
     Mirrors :class:`rag_engine.qa.PromptGeneration` for the chat prompt (system +
     history + question): iterate it to receive answer-text chunks; when iteration
     finishes ``text`` holds the complete answer and ``usage`` the token counts the
-    model reported (``None`` when the provider reports none, e.g. the echo model).
+    model reported (``None`` when the provider reports none).
     """
 
     def __init__(
@@ -427,17 +427,22 @@ def chat_answer(
     if not question:
         return RagAnswer(answer="", errors=[messages.empty_question()])
 
-    resolved, chat_warnings = chat_resolver(
-        config.llm_model, temperature=config.temperature, max_tokens=config.max_tokens
-    )
+    try:
+        resolved, chat_warnings = chat_resolver(
+            config.llm_model, temperature=config.temperature, max_tokens=config.max_tokens
+        )
+    except ChatModelUnavailable as exc:
+        _logger.warning("Conversational RAG model %r unavailable: %s", config.llm_model, exc)
+        return RagAnswer(
+            answer="", errors=[messages.model_unavailable(config.llm_model, str(exc))]
+        )
     _logger.info(
         "Conversational RAG over %s: model=%s, %d turn(s) of history",
         Path(run_dir).name,
         resolved.model_id,
         len(history),
     )
-    # Echo cannot rewrite a query, so only condense with a real model.
-    if history and resolved.model_id != ECHO_MODEL:
+    if history:
         try:
             search_query = condense_question(resolved.model, history, question)
         except Exception:  # noqa: BLE001 - condensation is best-effort
@@ -522,13 +527,21 @@ def _prepare_turn(
     ledger = _UsageLedger()
     prompt_ledger = _PromptLedger()
 
-    resolved, chat_warnings = chat_resolver(
-        config.rag.llm_model,
-        temperature=config.rag.temperature,
-        max_tokens=config.rag.max_tokens,
-    )
+    try:
+        resolved, chat_warnings = chat_resolver(
+            config.rag.llm_model,
+            temperature=config.rag.temperature,
+            max_tokens=config.rag.max_tokens,
+        )
+        aux_resolved, aux_warnings = aux_resolver(config)
+    except ChatModelUnavailable as exc:
+        _logger.warning("Conversational RAG model %r unavailable: %s", config.rag.llm_model, exc)
+        return ConversationalAnswer(
+            answer="",
+            state=state,
+            errors=[messages.model_unavailable(config.rag.llm_model, str(exc))],
+        )
     warnings.extend(chat_warnings)
-    aux_resolved, aux_warnings = aux_resolver(config)
     warnings.extend(aux_warnings)
     recent = list(history)[-2 * config.answer_recent_turns :] if config.answer_recent_turns else []
     turn_index = len(history) // 2
@@ -606,7 +619,7 @@ def _prepare_turn(
         retrieval.chunks,
         config.rerank_top_n,
         config,
-        chat_model=aux_resolved.model if aux_resolved.model_id != ECHO_MODEL else None,
+        chat_model=aux_resolved.model,
         record_usage=ledger.record,
         record_prompt=prompt_ledger.record,
         system_directive=thinking_disabled_system_directive(aux_resolved.model_id),
@@ -920,8 +933,8 @@ def _submit_followups(
     latest_answer: str = "",
     summary: str = "",
 ) -> Future | None:
-    """Submit the follow-up stage to *executor*, or None when it is off/offline."""
-    if not (config.followups_enabled and aux.model_id != ECHO_MODEL):
+    """Submit the follow-up stage to *executor*, or None when follow-ups are off."""
+    if not config.followups_enabled:
         return None
     return executor.submit(
         _followups_stage,

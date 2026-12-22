@@ -124,6 +124,7 @@ them from the run `manifest.json`):
 
 `RagAnswer` / `RetrievalResult` carry `warnings` / `errors` as the same
 `LibraryMessage` data (codes `rag.*`), so your UI localizes them the same way. Chat
-models resolve through LangChain's `init_chat_model`; with no cloud credentials the
-library falls back to an offline echo model so the flow still runs. See
+models resolve through LangChain's `init_chat_model`; with no cloud credentials
+`resolve_chat_model` raises `ChatModelUnavailable`, which the flow surfaces as a
+`rag.model_unavailable` error (your UI localizes it) instead of guessing an answer. See
 [src/rag_engine/README.md](../src/rag_engine/README.md).

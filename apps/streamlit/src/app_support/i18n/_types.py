@@ -49,7 +49,6 @@ class Strings(TypedDict):
     RAG_INDEX_OPTION: str  # template: {folder}, {run}, {model}, {chunks}
     RAG_LLM_LABEL: str
     RAG_LLM_HELP: str
-    RAG_LLM_TAG_OFFLINE: str
     RAG_LLM_TAG_CLOUD: str
     RAG_LLM_SIZE_SMALL: str
     RAG_LLM_SIZE_MEDIUM: str

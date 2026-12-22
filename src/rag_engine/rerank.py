@@ -9,7 +9,7 @@ first, dispatching on ``config.reranker``:
   chunks keep their search order and a ``rag.rerank.unavailable`` warning is
   recorded (never an error).
 - ``"llm"``   — the auxiliary chat model orders the chunks via ``RERANK_TEMPLATE``.
-  A missing/offline model or unparsable reply degrades to search order + warning.
+  A missing model or unparsable reply degrades to search order + warning.
 
 The cross-encoder loader and chat model are injectable so tests never download a
 model or touch a network.

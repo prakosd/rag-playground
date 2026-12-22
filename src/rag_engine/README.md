@@ -25,7 +25,7 @@ retrieve(run_dir, query, config)            # Step 3
 
 answer_question(run_dir, question, config)  # Step 4 (one-call convenience)
   ├─ retrieve(...)                           → context chunks
-  ├─ resolve_chat_model(llm_model)           → BaseChatModel (init_chat_model, echo fallback)
+  ├─ resolve_chat_model(llm_model)           → BaseChatModel (init_chat_model; raises if unavailable)
   └─ prompt | model | StrOutputParser        → RagAnswer(answer, sources, warnings, errors)
 
 build_rag_prompt(question, chunks, tone, *, template=RAG_PROMPT_TEMPLATE, language="English")  # Step 4 editable prompt; template overridable, answer language injected
@@ -56,7 +56,7 @@ conversational_answer_stream(run_dir, q, state, config, *, history, …)  # Step
 ## Install
 
 ```bash
-pip install -e ".[vector,rag]"            # retrieval + QA + chat (offline echo model)
+pip install -e ".[vector,rag]"            # retrieval + QA + chat (cloud LLM for answers)
 pip install -e ".[vector,rag,bedrock]"    # + Amazon Bedrock chat models (langchain-aws)
 pip install -e ".[vector,rag,openai]"     # + OpenAI chat models (langchain-openai)
 ```
@@ -72,10 +72,10 @@ from rag_engine import RagConfig, answer_question
 config = RagConfig(llm_model="anthropic.claude-3-5-sonnet-20240620-v1:0", top_k=4)
 answer = answer_question(run_dir, "What does the API return on error?", config)
 
-print(answer.answer)  # generated answer (or an echo when no credentials)
+print(answer.answer)  # generated answer ("" with a rag.model_unavailable error if no model)
 for chunk in answer.sources:  # the retrieved knowledge, with provenance + score
     print(chunk.source, round(chunk.score, 3))
-for message in answer.warnings:  # structured LibraryMessage warnings (e.g. echo fallback)
+for message in answer.warnings:  # structured LibraryMessage warnings (localizable by code)
     print(message)
 ```
 
@@ -83,20 +83,20 @@ for message in answer.warnings:  # structured LibraryMessage warnings (e.g. echo
 
 ## Design
 
-### Chat models — one interface, graceful fallback
+### Chat models — one interface, clear failure
 
 The application layer never depends on a specific LLM SDK. `resolve_chat_model`
 maps a catalogued model id to a LangChain `BaseChatModel` through the umbrella
 `langchain` package's `init_chat_model`, gating on the provider package and
-credentials **before** construction so the offline path never touches the network.
-When a requested cloud model is unavailable it falls back to the offline **echo**
-model (which repeats the question instead of generating an answer) and appends a
-warning, so the workflow always produces output. Credentials come **only** from
+credentials **before** construction so resolution never touches the network.
+When a requested cloud model is unavailable it raises `ChatModelUnavailable`; the
+QA/chat flow turns that into a `rag.model_unavailable` error (no answer) rather than
+guessing — so Steps 4–5 need a configured cloud model. Credentials come **only** from
 environment variables (`AWS_*`, `OPENAI_API_KEY`).
 
-`CHAT_MODEL_OPTIONS` / `get_chat_model_info` expose the catalog (Bedrock, OpenAI,
-echo — each with a `size` of small/medium/large and an offline/cloud `kind`) for a
-UI to render a model picker without constructing anything.
+`CHAT_MODEL_OPTIONS` / `get_chat_model_info` expose the catalog (Bedrock, OpenAI —
+each with a `size` of small/medium/large and a cloud `kind`) for a UI to render a
+model picker without constructing anything.
 
 ### Retrieval — reopen the exact index
 
@@ -195,8 +195,8 @@ UI can render it. Message codes/builders live in `rag_engine.messages`.
 | Module | Responsibility |
 |---|---|
 | `config.py` | `RagConfig` (Pydantic v2): `llm_model`, `temperature`, `max_tokens`, `top_k`, `score_threshold`, `search_type`, `fetch_k`, `lambda_mult`, `source_filter`; `ConversationalConfig` (Step 5 stage flags + thresholds + answer `tone` + `language` + `injection_prevention` + `ConversationalPrompts` per-stage prompt overrides, wraps a `RagConfig`) |
-| `catalog.py` | `ChatModelInfo`, `CHAT_MODEL_OPTIONS` (Bedrock Nova/Claude APAC profiles + Qwen3/NVIDIA in-Region + OpenAI Direct API, echo; sorted by cloud → provider → size → name), `DEFAULT_CHAT_MODEL` (pinned to Bedrock Claude), `ECHO_MODEL` |
-| `llm/` | `resolve_chat_model` (init_chat_model + echo fallback), `resolve_auxiliary_model` (small helper model for Step 5), `thinking_disabled_model_kwargs`, lazy echo model |
+| `catalog.py` | `ChatModelInfo`, `CHAT_MODEL_OPTIONS` (Bedrock Nova/Claude APAC profiles + Qwen3/NVIDIA in-Region + OpenAI Direct API; sorted by cloud → provider → size → name), `DEFAULT_CHAT_MODEL` (pinned to Bedrock Claude) |
+| `llm/` | `resolve_chat_model` (init_chat_model; raises `ChatModelUnavailable` when a model can't be built), `resolve_auxiliary_model` (small helper model for Step 5), `thinking_disabled_model_kwargs` |
 | `retrieval.py` | reopen a persisted index via a `VectorSearcher`, run similarity or MMR search with an optional source filter, post-filter by score threshold (Step 3); `retrieve_multi` (parallel per-sub-question, deduped, sharing one warmed searcher) |
 | `search.py` | `VectorSearcher` interface (+ `ensure_ready` warm hook) + `ChromaSearcher` (thread-safe lazy open behind a module lock) + backend-neutral `SearchHit` |
 | `prompts.py` | QA + condense-question prompts, context formatting; `build_rag_prompt` / `format_knowledge` (Step 4); Step 5 auxiliary templates + tolerant JSON parsers; overridable conversational prompts (`CONVERSATIONAL_PROMPT_FIELDS`, `template_has_fields`, `render_conversational_template`) + token capture (`invoke_text_with_usage`, `extract_token_usage`, shared `message_text`) |

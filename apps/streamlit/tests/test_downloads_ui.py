@@ -232,7 +232,7 @@ def _build_snapshot(name: str, vector_folder: str) -> BuildSnapshot:
         top_k=5,
         tone="Neutral",
         reranker="off",
-        aux_model_id="echo",
+        aux_model_id="gpt-4o-mini",
         decomposition_limit=1,
         followup_show_count=0,
         followup_drop=0.3,

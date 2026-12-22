@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Sequence
 
-from rag_engine import CHAT_MODEL_OPTIONS, ECHO_MODEL, ChatModelInfo, get_chat_model_info
+from rag_engine import CHAT_MODEL_OPTIONS, ChatModelInfo, get_chat_model_info
 
 from app_support.i18n import Strings
 from app_support.model_pricing import ModelPrice, get_model_price, load_pricing_catalog
@@ -29,10 +29,8 @@ _RAG_LLM_MODEL_ORDER = tuple(
     model.strip() for model in _settings.rag_llm_models.split(",") if model.strip()
 )
 _RAG_DEFAULT_LLM_MODEL = _settings.rag_default_llm_model
-_CATALOG_MODEL_IDS = tuple(info.model_id for info in CHAT_MODEL_OPTIONS)
-# The offline echo model is the silent fallback in rag_engine.resolve_chat_model;
-# it is never offered in the picker (it produces no real answer).
-_OFFERED_MODEL_IDS = tuple(mid for mid in _CATALOG_MODEL_IDS if mid != ECHO_MODEL)
+# Every catalogued model is a real cloud model, so all are eligible for the picker.
+_OFFERED_MODEL_IDS = tuple(info.model_id for info in CHAT_MODEL_OPTIONS)
 # Size bands (from the pricing config) offered in the picker; the rest are hidden.
 _RAG_LLM_SIZE_BANDS = frozenset(
     band.strip() for band in _settings.rag_llm_size_bands.split(",") if band.strip()
@@ -97,7 +95,7 @@ def chat_model_choices() -> tuple[list[str], int]:
 
     Driven by the pricing config filtered to the allowed size bands; falls back to
     the ``.env``-curated catalog list when that config is missing or matches
-    nothing. Echo is never offered — it is the automatic offline fallback.
+    nothing.
     """
     offered = resolve_offered_from_pricing(
         load_pricing_catalog().models, _RAG_LLM_SIZE_BANDS, _OFFERED_MODEL_IDS
@@ -126,8 +124,8 @@ def chat_model_label(model_id: str, strings: Strings) -> str:
     """Return the picker label: the pricing display metadata, or a catalog fallback.
 
     Priced models read ``provider · name · cloud service · size band`` from the
-    pricing config; anything without a price (e.g. echo) falls back to the catalog
-    label with its size and offline/cloud tag.
+    pricing config; a model without a price falls back to the catalog label with
+    its size and a cloud tag.
     """
     price = get_model_price(model_id)
     if price is not None:
@@ -137,5 +135,4 @@ def chat_model_label(model_id: str, strings: Strings) -> str:
     info = get_chat_model_info(model_id)
     if info is None:
         return model_id
-    tag_key = "RAG_LLM_TAG_OFFLINE" if info.kind == "local" else "RAG_LLM_TAG_CLOUD"
-    return f"{info.label} · {strings[_SIZE_STRING_KEYS[info.size]]} · {strings[tag_key]}"
+    return f"{info.label} · {strings[_SIZE_STRING_KEYS[info.size]]} · {strings['RAG_LLM_TAG_CLOUD']}"

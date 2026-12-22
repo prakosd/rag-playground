@@ -69,8 +69,8 @@ class RagAnswer:
 class TokenUsage:
     """Token counts a chat model reported for one generation, when available.
 
-    Any field may be ``None`` when the provider reports no usage (e.g. the
-    offline echo model), so a UI can show "n/a" instead of a fabricated count.
+    Any field may be ``None`` when the provider reports no usage, so a UI can
+    show "n/a" instead of a fabricated count.
     """
 
     input_tokens: int | None = None
@@ -111,8 +111,8 @@ class StagePromptTrace:
 class QueryPlan:
     """How a raw question was resolved and split into standalone sub-questions.
 
-    ``degraded`` is ``True`` when planning was skipped or fell back (e.g. the
-    offline model, or unparsable output), so a single sub-question equal to the
+    ``degraded`` is ``True`` when planning was skipped or fell back (disabled
+    planning or unparsable output), so a single sub-question equal to the
     original was used. ``proposed_count`` is how many unique sub-questions the
     model proposed before the ``plan_max_subquestions`` cap (0 when planning was
     skipped), so a UI can note when the shown list was truncated.

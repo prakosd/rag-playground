@@ -70,11 +70,9 @@ STRINGS_ID: Strings = {
     "RAG_LLM_LABEL": "Model jawaban",
     "RAG_LLM_HELP": (
         "Model chat yang menulis jawaban. Model cloud (☁️‣🔑) memerlukan API key di "
-        "file konfigurasi — lihat README untuk cara mengaturnya. Jika tidak tersedia, "
-        "aplikasi memakai model echo offline, yang hanya mengulang kembali prompt sehingga "
-        "Anda bisa mencoba aplikasi tanpa pengaturan apa pun."
+        "file konfigurasi — lihat README untuk cara mengaturnya. Tanpa model cloud yang "
+        "aktif, Langkah 4–5 tidak dapat menghasilkan jawaban (Langkah 1–3 tetap berjalan offline)."
     ),
-    "RAG_LLM_TAG_OFFLINE": "💻 Offline (echo)",
     "RAG_LLM_TAG_CLOUD": "☁️‣🔑",
     "RAG_LLM_SIZE_SMALL": "Kecil",
     "RAG_LLM_SIZE_MEDIUM": "Sedang",
@@ -146,8 +144,8 @@ STRINGS_ID: Strings = {
     "BASIC_QA_LLM_HELP": (
         "Model bahasa yang membaca prompt dan menulis jawaban. Model cloud (☁️‣🔑) "
         "memerlukan API key di file konfigurasi — lihat README untuk cara mengaturnya. "
-        "Tanpa itu aplikasi beralih ke model echo offline, yang hanya mengulang kembali prompt "
-        "sehingga Anda bisa mencoba aplikasi tanpa pengaturan apa pun."
+        "Tanpa model cloud yang aktif, langkah ini tidak dapat menghasilkan jawaban "
+        "(crawl, pengindeksan, dan pencarian semantik tetap berjalan offline)."
     ),
     "BASIC_QA_TOP_RESULTS_LABEL": "Hasil teratas",
     "BASIC_QA_TOP_RESULTS_HELP": (
@@ -632,15 +630,15 @@ STRINGS_ID: Strings = {
     "FORM_DELAY_HELP": "Memberi jarak awal halaman untuk mengurangi pemblokiran oleh situs web.",
     "FORM_DEPTH_LABEL": "Kedalaman tautan",
     "FORM_DEPTH_HELP": "Seberapa dalam mengikuti tautan.",
-    "FORM_RETRIES_LABEL": "Putaran percobaan ulang",
+    "FORM_RETRIES_LABEL": "Putaran ulang",
     "FORM_RETRIES_HELP": "Mencoba lagi halaman yang gagal setelah pendinginan.",
     "FORM_OUTPUT_FORMAT_LABEL": "Format keluaran",
     "FORM_OUTPUT_FORMAT_HELP": "Pilih Markdown untuk teks berformat atau TXT untuk teks biasa.",
-    "FORM_EXTRACT_MAIN_LABEL": "Ekstrak hanya konten utama",
+    "FORM_EXTRACT_MAIN_LABEL": "Konten utama saja",
     "FORM_EXTRACT_MAIN_HELP": (
         "Menyimpan teks artikel/produk dan menghapus sebagian besar menu, footer, dan sidebar."
     ),
-    "FORM_SCAN_ONLY_LABEL": "Pindai saja (petakan situs, lewati konten)",
+    "FORM_SCAN_ONLY_LABEL": "Pindai saja",
     "FORM_SCAN_ONLY_HELP": (
         "Memetakan struktur situs dengan cepat tanpa menyimpan konten halaman apa pun. Crawler "
         "mengunjungi halaman dan mengikuti tautannya untuk membangun tampilan 'alam semesta' 3D, "
@@ -1056,6 +1054,10 @@ STRINGS_ID: Strings = {
     },
     # ── Kode pesan library (terjemahan; kode yang tidak ada pakai teks library) ─
     "MESSAGE_CODES": {
+        "rag.model_unavailable": (
+            "Konfigurasikan model cloud untuk menghasilkan jawaban (Langkah 4–5 "
+            "membutuhkannya; Langkah 1–3 berjalan offline). Model {model} tidak tersedia: {detail}"
+        ),
         "rag.progress.plan": ":material/account_tree: Memecah pertanyaan Anda…",
         "rag.progress.retrieve": ":material/search: Mencari di basis pengetahuan…",
         "rag.progress.rerank": ":material/sort: Mengurutkan hasil terbaik…",

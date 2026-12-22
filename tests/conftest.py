@@ -1,4 +1,4 @@
-"""Shared fixtures for crawl4md tests."""
+"""Shared fixtures and helpers for the test suite."""
 
 from __future__ import annotations
 
@@ -7,6 +7,37 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from crawl4md.config import CrawlResult, ExtractedPage
+
+
+def make_fake_chat_model(reply: str | None = None):
+    """Return a deterministic offline chat model for RAG (``rag_engine``) tests.
+
+    With no *reply* it echoes the last human message (handy for asserting the
+    question reached the model); otherwise it always returns *reply*. This is the
+    deterministic test double that replaced the former offline echo chat model —
+    it lives in the test suite only and is never shipped. The ``BaseChatModel``
+    subclass is built lazily so importing this module never pulls langchain-core.
+    """
+    from langchain_core.language_models import SimpleChatModel
+
+    class _FakeChatModel(SimpleChatModel):
+        @property
+        def _llm_type(self) -> str:
+            return "fake"
+
+        def _call(self, messages, stop=None, run_manager=None, **kwargs) -> str:
+            if reply is not None:
+                return reply
+            return next(
+                (
+                    str(message.content)
+                    for message in reversed(messages)
+                    if getattr(message, "type", "") == "human"
+                ),
+                "",
+            )
+
+    return _FakeChatModel()
 
 
 def _make_mock_result(

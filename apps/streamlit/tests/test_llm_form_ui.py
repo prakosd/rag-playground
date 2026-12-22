@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from rag_engine import CHAT_MODEL_OPTIONS, ECHO_MODEL
+from rag_engine import CHAT_MODEL_OPTIONS, DEFAULT_CHAT_MODEL
 
 from app_support.i18n import STRINGS_EN
 from app_support.model_pricing import ModelPrice, get_model_price
@@ -20,7 +20,6 @@ def test_options_are_config_driven_and_catalogued() -> None:
 
     assert set(options) <= catalog_ids  # only catalogued (callable) models are offered
     assert get_settings().rag_default_llm_model in options
-    assert ECHO_MODEL not in options  # echo is the silent fallback, never offered
     # The picker is driven by the pricing config: every offered model is priced.
     assert all(get_model_price(model_id) is not None for model_id in options)
 
@@ -39,13 +38,21 @@ def test_resolve_chat_model_choices_falls_back_to_all_when_none_valid() -> None:
     assert options[index] == "b"
 
 
-def test_label_offline_falls_back_and_priced_uses_config() -> None:
-    echo_label = chat_model_label(ECHO_MODEL, STRINGS_EN)
-    assert STRINGS_EN["RAG_LLM_TAG_OFFLINE"] in echo_label  # no price -> catalog tag fallback
-
+def test_label_priced_uses_config() -> None:
     priced_label = chat_model_label("gpt-4o-mini", STRINGS_EN)
     # Order: provider · model name · cloud service · size band.
     assert priced_label == "OpenAI · GPT-4o mini · OpenAI API · Small"
+
+
+def test_label_unpriced_falls_back_to_catalog_cloud_tag(monkeypatch) -> None:
+    # A catalogued model without a pricing entry falls back to the catalog label
+    # plus its size and the cloud tag.
+    import app_support.rag_shared.llm_form_ui as mod
+
+    monkeypatch.setattr(mod, "get_model_price", lambda model_id: None)
+    label = chat_model_label(DEFAULT_CHAT_MODEL, STRINGS_EN)
+
+    assert STRINGS_EN["RAG_LLM_TAG_CLOUD"] in label
 
 
 def test_label_unknown_model_returns_id() -> None:
@@ -86,10 +93,3 @@ def test_info_for_unknown_returns_open_fallback() -> None:
 
     assert info.model_id == ""
     assert info.kind == "cloud"
-
-
-def test_info_for_echo_is_local() -> None:
-    info = chat_model_info_for(ECHO_MODEL)
-
-    assert info.kind == "local"
-    assert not info.requires_api_key

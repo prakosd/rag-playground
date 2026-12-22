@@ -57,7 +57,7 @@ def _cached_resolved_chat(
 def cached_chat_resolver(
     model_id: str, *, temperature: float = 0.0, max_tokens: int = 1024
 ) -> tuple[ResolvedChatModel, list[LibraryMessage]]:
-    """A ``chat_resolver`` that reuses cached clients (echo fallback + warnings intact)."""
+    """A ``chat_resolver`` that reuses cached clients (``ChatModelUnavailable`` propagates)."""
     return _cached_resolved_chat(model_id, temperature, max_tokens)
 
 

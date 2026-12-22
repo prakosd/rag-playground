@@ -143,7 +143,7 @@ def _record(**tokens: object) -> BasicQaRecord:
         index_folder="f",
         index_run="r",
         embedding_model="e",
-        llm_model="echo",
+        llm_model="gpt-4o-mini",
         tone="Neutral",
         top_k=5,
         question="q",

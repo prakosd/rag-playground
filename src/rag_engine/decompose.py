@@ -2,7 +2,7 @@
 
 ``plan_queries`` rewrites a user's latest question into one or more standalone
 sub-questions using the running :class:`~rag_engine.models.ConversationState`.
-It degrades safely: the offline model, disabled planning, or unparsable output
+It degrades safely: disabled planning or unparsable output
 all fall back to a single sub-question equal to the original, never raising.
 ``looks_multi_part`` is a pure heuristic used to skip the model call entirely
 when there is nothing to resolve or split.
@@ -18,7 +18,6 @@ from typing import TYPE_CHECKING
 
 from log4py import get_logger
 from rag_engine import messages
-from rag_engine.catalog import ECHO_MODEL
 from rag_engine.config import ConversationalConfig
 from rag_engine.llm import thinking_disabled_system_directive
 from rag_engine.models import ConversationState, QueryPlan, TokenUsage
@@ -76,15 +75,13 @@ def plan_queries(
 ) -> QueryPlan:
     """Resolve references and split *raw_question* into standalone sub-questions.
 
-    *model_id* is the resolved auxiliary model's id; the offline echo model
-    cannot rewrite, so planning is skipped for it. Returns a degraded plan (a
-    single sub-question equal to the original) whenever planning is disabled,
-    offline, or the reply cannot be parsed.
+    *model_id* is the resolved auxiliary model's id. Returns a degraded plan (a
+    single sub-question equal to the original) whenever planning is disabled or
+    the reply cannot be parsed.
     """
     raw_question = raw_question.strip()
-    if not config.plan_enabled or model_id == ECHO_MODEL:
-        warnings = [messages.plan_skipped_offline()] if model_id == ECHO_MODEL else []
-        return QueryPlan(sub_questions=[raw_question], degraded=True, warnings=warnings)
+    if not config.plan_enabled:
+        return QueryPlan(sub_questions=[raw_question], degraded=True)
 
     state_is_empty = not (state.summary or state.entities or state.recent_resolved)
     if not looks_multi_part(raw_question) and state_is_empty:
@@ -157,7 +154,7 @@ def update_state(
 ) -> ConversationState:
     """Return the next conversation state after a turn.
 
-    Early turns (and the offline model) keep a verbatim window of recently
+    Early turns keep a verbatim window of recently
     *resolved* questions without summarizing. From ``state_summary_start_turn``
     onward, the auxiliary model rolls the summary/entities/open-threads forward;
     a failed or unparsable update preserves the prior state, with only the recent
@@ -170,7 +167,7 @@ def update_state(
     asked = _extend_asked(
         state.asked_questions, asked_this_turn or (resolved_question,), _MAX_ASKED_HISTORY
     )
-    if model_id == ECHO_MODEL or turn_index < config.state_summary_start_turn:
+    if turn_index < config.state_summary_start_turn:
         return replace(state, recent_resolved=recent, asked_questions=asked)
 
     prompt = render_conversational_template(

@@ -33,7 +33,7 @@ decides output. Follow the Python logging HOWTO conventions.
 |---|---|
 | `DEBUG` | Detailed diagnostics of interest only when troubleshooting: per-item decisions, per-page/-file/-chunk detail, retries, skips, filter matches. |
 | `INFO` | Confirmation that a lifecycle step ran, with counts: start/finish of a crawl round, index stage, retrieval, model run. One line per operation, not per item. |
-| `WARNING` | Something unexpected but recoverable: fallbacks (proxy/API, echo model), skipped/unreadable files, WAF/blocked pages, cancellations, degraded modes. The operation still completes. |
+| `WARNING` | Something unexpected but recoverable: fallbacks (proxy/API), skipped/unreadable files, WAF/blocked pages, cancellations, degraded modes. The operation still completes. |
 | `ERROR` | A caught failure that stopped a function (use `_logger.exception` in the handler). Do not also log-and-raise the same error; pick one. |
 
 Keep it low-noise: milestones at INFO, detail at DEBUG. A default `INFO` run should

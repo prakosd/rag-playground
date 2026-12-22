@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 from rag_engine import (
+    ChatModelUnavailable,
     ConversationalAnswer,
     ConversationalConfig,
     ConversationState,
@@ -78,14 +79,14 @@ def test_answer_returns_answer_and_sources(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def fake_answer(run_dir: object, question: str, config: object, **_: object) -> RagAnswer:
-        return RagAnswer(answer="42", sources=[_chunk()], model_used="echo")
+        return RagAnswer(answer="42", sources=[_chunk()], model_used="gpt-4o")
 
     monkeypatch.setattr(rag_api, "answer_question", fake_answer)
 
     body = client.post("/rag/answer", json={"run_dir": "a", "question": "q?"}).json()
 
     assert body["answer"] == "42"
-    assert body["model_used"] == "echo"
+    assert body["model_used"] == "gpt-4o"
     assert body["sources"][0]["source"] == "doc.md"
 
 
@@ -112,8 +113,7 @@ def test_generate_streams_tokens_then_done_frame(
 
     def fake_resolve(model_id: str, **_: object):
         captured["model_id"] = model_id
-        warning = rag_messages.model_fallback_echo(requested_model=model_id, detail="no creds")
-        return SimpleNamespace(model=object(), model_id="echo"), [warning]
+        return SimpleNamespace(model=object(), model_id=model_id), []
 
     def fake_stream(model: object, prompt: str, *, system_directive: str = "") -> _FakeGen:
         captured["prompt"] = prompt
@@ -131,11 +131,25 @@ def test_generate_streams_tokens_then_done_frame(
     assert [f["token"] for f in frames if "token" in f] == ["Hello", " world"]
     done = frames[-1]
     assert done["done"] is True
-    assert done["model_used"] == "echo"  # the backend resolved it (echo fallback)
+    assert done["model_used"] == "bedrock:x"  # the backend resolved the requested model
     assert done["usage"] == {"input_tokens": 3, "output_tokens": 5, "total_tokens": 8}
-    assert done["warnings"][0]["code"]  # the echo-fallback warning, localizable by code
+    assert done["warnings"] == []
     # the raw prompt + resolved directive are threaded into stream_prompt
     assert captured == {"model_id": "bedrock:x", "prompt": "ask me", "directive": "/no_think"}
+
+
+def test_generate_emits_error_frame_when_model_unavailable(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fake_resolve(model_id: str, **_: object):
+        raise ChatModelUnavailable("no credentials")
+
+    monkeypatch.setattr(rag_api, "resolve_chat_model", fake_resolve)
+
+    frames = _ndjson(client.post("/rag/generate", json={"prompt": "x", "llm_model": "bedrock:x"}))
+
+    assert "error" in frames[-1]
+    assert frames[-1]["error"]["code"] == "rag.model_unavailable"
 
 
 def test_generate_emits_error_frame_on_failure(
@@ -150,12 +164,12 @@ def test_generate_emits_error_frame_on_failure(
     monkeypatch.setattr(
         rag_api,
         "resolve_chat_model",
-        lambda m, **_: (SimpleNamespace(model=object(), model_id="echo"), []),
+        lambda m, **_: (SimpleNamespace(model=object(), model_id="gpt-4o"), []),
     )
     monkeypatch.setattr(rag_api, "thinking_disabled_system_directive", lambda m: "")
     monkeypatch.setattr(rag_api, "stream_prompt", lambda *a, **k: _BoomGen())
 
-    frames = _ndjson(client.post("/rag/generate", json={"prompt": "x", "llm_model": "echo"}))
+    frames = _ndjson(client.post("/rag/generate", json={"prompt": "x", "llm_model": "gpt-4o"}))
 
     assert "error" in frames[-1]
     assert frames[-1]["error"]["code"]  # a structured, localizable generation error
@@ -179,12 +193,12 @@ def test_generate_closes_model_stream_on_client_disconnect(
     monkeypatch.setattr(
         rag_api,
         "resolve_chat_model",
-        lambda m, **_: (SimpleNamespace(model=object(), model_id="echo"), []),
+        lambda m, **_: (SimpleNamespace(model=object(), model_id="gpt-4o"), []),
     )
     monkeypatch.setattr(rag_api, "thinking_disabled_system_directive", lambda m: "")
     monkeypatch.setattr(rag_api, "stream_prompt", lambda *a, **k: _Gen())
 
-    response = rag_api.generate(rag_api.GenerateRequest(prompt="x", llm_model="echo"))
+    response = rag_api.generate(rag_api.GenerateRequest(prompt="x", llm_model="gpt-4o"))
 
     async def drive() -> None:
         body = response.body_iterator
@@ -224,12 +238,12 @@ def test_conversational_streams_progress_tokens_then_answer(
             dropped_followups=[dropped],
             evaluated_followups=[kept, dropped],
             state=ConversationState(summary="updated", recent_resolved=("q1",)),
-            model_used="echo",
+            model_used="gpt-4o",
             aux_model_used="aux",
             reranker_used="llm",
             timings={"answer": 1.5},
             token_usage=[
-                StageTokenUsage(process="answer", model_id="echo", usage=TokenUsage(1, 2, 3))
+                StageTokenUsage(process="answer", model_id="gpt-4o", usage=TokenUsage(1, 2, 3))
             ],
             prompt_traces=[StagePromptTrace(process="answer", prompt="P", response="R")],
         )

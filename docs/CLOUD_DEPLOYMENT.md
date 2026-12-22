@@ -11,6 +11,14 @@ deployment — **frontend** (UI), **backend** (compute/LLM), and **storage**
 lays out a staged, non-breaking roadmap. It is AWS-first, with Azure equivalents
 noted inline.
 
+## TL;DR
+
+| | |
+| --- | --- |
+| **What this is** | An assessment of how ready the project is to run as a **three-tier** cloud app — **frontend** (UI) · **backend** (compute/LLM) · **storage** (durable files) — plus a staged, non-breaking roadmap to get there. |
+| **Verdict** | The three-tier split is **sound and matches industry practice**; the codebase already has the seams (storage backend, optional FastAPI service) to grow into it. |
+| **Want the how-to instead?** | See the hands-on [AWS Deployment Runbook](AWS_DEPLOYMENT.md). |
+
 > Status legend: ✅ done · 🟡 in progress / planned · ⬜ not started
 
 ---
@@ -51,9 +59,10 @@ optionally exposing the libraries over HTTP, and (3) containerizing.
 - **Structured, localizable messages.** Libraries emit `LibraryMessage` (stable
   `code` + English `default_text` + `params`), so an HTTP API can serialize
   errors/warnings as JSON without leaking UI strings.
-- **Graceful model degradation.** The chat resolver falls back to an offline echo
-  model and embeddings raise cause-specific errors — so a mis-configured cloud
-  credential fails clearly instead of crashing.
+- **Graceful model degradation.** The chat resolver raises `ChatModelUnavailable`
+  (surfaced as a `rag.model_unavailable` error) and embeddings raise cause-specific
+  errors — so a missing or mis-configured cloud credential fails clearly instead of
+  crashing or faking an answer.
 
 ---
 

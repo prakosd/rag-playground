@@ -65,7 +65,7 @@ def _merge_record_stages(record: ConversationalTurnRecord) -> list[_MergedStage]
     The answerability probe runs once per sub-question, so a turn can report
     several identical (process, model) stages; merging keeps the transaction
     table one row per logical process. Entries stay in first-seen order and their
-    token fields are summed (None only when every merged stage was echo/unpriced).
+    token fields are summed (None only when every merged stage was unpriced).
     """
     order: list[tuple[str, str]] = []
     groups: dict[tuple[str, str], list[ConversationalStageUsage]] = {}

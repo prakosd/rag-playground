@@ -1,10 +1,9 @@
 """Static catalog of the chat models offered for answering questions.
 
 Like the embedding catalog in ``vector_indexer``, this lets a UI discover the
-available chat models — their provider, whether they run offline, and whether
-they need credentials — without constructing a model or touching the network.
-``provider`` is the ``model_provider`` value passed to ``init_chat_model``
-(``"echo"`` is the offline built-in handled separately).
+available chat models — their provider, size, and whether they need
+credentials — without constructing a model or touching the network.
+``provider`` is the ``model_provider`` value passed to ``init_chat_model``.
 """
 
 from __future__ import annotations
@@ -15,20 +14,12 @@ from typing import Literal
 __all__ = [
     "CHAT_MODEL_OPTIONS",
     "DEFAULT_CHAT_MODEL",
-    "ECHO_MODEL",
-    "ECHO_PROVIDER",
     "ChatModelInfo",
     "get_chat_model_info",
 ]
 
 ModelKind = Literal["local", "cloud"]
 ModelSize = Literal["small", "medium", "large"]
-
-# The offline built-in. It generates no real answer; it echoes the question so
-# the workflow runs end-to-end without credentials and serves as the universal
-# fallback when a requested cloud model is unavailable.
-ECHO_MODEL = "echo"
-ECHO_PROVIDER = "echo"
 
 
 @dataclass(frozen=True)
@@ -53,7 +44,7 @@ CHAT_MODEL_OPTIONS: tuple[ChatModelInfo, ...] = (
     # request-field flag, Nemotron via a `/no_think` system directive; gpt-oss
     # always reasons and cannot be disabled.
     # Per-account model access must be confirmed on each model card; an
-    # unavailable model resolves to the offline echo model with a warning.
+    # unavailable model raises ChatModelUnavailable (there is no silent fallback).
     # ── Amazon Bedrock ──
     ChatModelInfo(
         model_id="apac.amazon.nova-micro-v1:0",
@@ -256,20 +247,12 @@ CHAT_MODEL_OPTIONS: tuple[ChatModelInfo, ...] = (
         kind="cloud",
         requires_api_key=True,
     ),
-    # ── Offline fallback ──
-    ChatModelInfo(
-        model_id=ECHO_MODEL,
-        provider=ECHO_PROVIDER,
-        label="Echo (offline, no answer generation)",
-        size="small",
-        kind="local",
-        requires_api_key=False,
-    ),
 )
 
 # Library default targets AWS Bedrock Claude (matching the default Titan
 # embeddings); the app overrides it via RAG_DEFAULT_LLM_MODEL. Without
-# credentials, resolution falls back to the offline echo model with a warning.
+# credentials, resolution raises ChatModelUnavailable so the caller can surface a
+# clear "configure a cloud model" message.
 DEFAULT_CHAT_MODEL = "anthropic.claude-3-5-sonnet-20240620-v1:0"
 
 _INFO_BY_ID = {info.model_id: info for info in CHAT_MODEL_OPTIONS}

@@ -41,8 +41,8 @@ python -m ruff check apps/backend/
 - Core tests (including `artifact_store`, `vector_indexer`, and `rag_engine`) live in `tests/`.
 - Streamlit app helper tests live in `apps/streamlit/tests/`.
 - Tests use mocked HTTP — no real network requests are made, no embedding
-  models are downloaded (use fakes / explicit embeddings), and RAG tests use the
-  offline echo chat model.
+  models are downloaded (use fakes / explicit embeddings), and RAG tests use a
+  deterministic fake chat model.
 - Backend (FastAPI) tests live in `apps/backend/tests/` and need the backend package
   installed (`pip install -e "apps/backend[dev]"`).
 

@@ -7,6 +7,15 @@ architecture is shaped the way it is (and validates the three-tier split); this 
 **exact, copy-pasteable steps** to get `rag-playground` running on AWS, written for someone
 new to AWS. Work top-to-bottom.
 
+## TL;DR
+
+| | |
+| --- | --- |
+| **Goal** | Copy-pasteable steps to get `rag-playground` live on AWS, written for someone new to AWS. |
+| **Tier 1 (main goal)** | The whole app in **one container** + **S3** for files + a **disk volume** for the index → a working, shareable URL. |
+| **Tier 2 (scale-out)** | Split the **frontend** and **backend** once you need to scale them independently. |
+| **Don't skip** | Keep API keys in **Secrets Manager** (never in an image), and **delete resources** when done — you are billed while they run. |
+
 > 💡 **New to AWS? Read this first.** You are renting three kinds of thing: **compute**
 > (something that runs the app — EC2 or ECS/Fargate), **storage** (durable files — S3 and a
 > disk volume), and **secrets** (API keys — Secrets Manager). Everything below is just
@@ -250,9 +259,53 @@ Full audit in [SECURITY.md](SECURITY.md); the deployment essentials:
 - **`SSL: CERTIFICATE_VERIFY_FAILED`** → a TLS-intercepting proxy; provide a correct CA bundle in
   the container environment rather than disabling verification.
 - **Semantic search over an imported sample fails** → the bundled index embeds with Amazon Titan,
-  so the task/instance role needs Bedrock access in `AWS_REGION`.
+  so the task/instance role needs Bedrock access in `AWS_REGION` (see the detailed note below).
 - **Index disappears after a redeploy** → it was on ephemeral disk; mount EBS/EFS and point
   `SESSIONS_ROOT` at it.
+
+### Bedrock embeddings: `ValidationException: Operation not allowed`
+
+If **semantic search / RAG chat** fails — and on Step 5 the chat shows the generic *"Something got
+in the way…"* reply — the real cause is usually the **embedding** model, **not** the chat model.
+Confirm by reading the terminal or the session log (`outputs/streamlit_sessions/<session>/…`): a
+line like
+
+```text
+rag_engine.retrieval Semantic search failed …: An error occurred (ValidationException) when
+calling the InvokeModel operation: Operation not allowed
+```
+
+(with a traceback through `langchain_aws/embeddings/bedrock.py`) means Amazon Bedrock refused to
+run the Titan **embedding** model `amazon.titan-embed-text-v2:0` — used to embed your query — in
+the configured region. `Operation not allowed` means the model is **not authorized / not available
+for on-demand `InvokeModel`** there. This is common after AWS retired the Bedrock "Model access"
+page (the console can say access is auto-enabled while the API still refuses). The **chat** model
+is fine here; retrieval just returns 0 chunks and the turn is reported as failed.
+
+**Diagnose** (use your `AWS_REGION`):
+
+```bash
+aws bedrock get-foundation-model-availability \
+  --region ap-southeast-2 --model-id amazon.titan-embed-text-v2:0
+```
+
+`authorizationStatus: NOT_AUTHORIZED` confirms the cause.
+
+**Fix (easiest first):**
+
+1. **Go local for retrieval (recommended for dev):** re-build the index in **Step 2** with the
+   **local offline embedder** (`all-MiniLM-L6-v2`). Semantic search / RAG then need no Bedrock at
+   all; the chat model still answers Steps 4–5. One-time ~80 MB download. (If you only have the
+   sample *index*, import a **Crawl results** sample first, then index it with the local embedder.)
+2. **Enable the model:** Bedrock console → your region → **Model access** → enable **Titan Text
+   Embeddings V2**, then re-run the CLI above until it reports `AUTHORIZED`. The IAM role also needs
+   `bedrock:InvokeModel` on the model ARN.
+3. **Mind the region/profile split:** the chat catalog uses `apac.*` cross-region inference
+   profiles tuned for `ap-southeast-2`, but the embedding model uses the plain id
+   `amazon.titan-embed-text-v2:0`. Simply switching `AWS_REGION` can fix embeddings but break the
+   `apac.*` chat profiles — so prefer (1) or (2). Embeddings are model-specific, not
+   region-specific: an index built with Titan queries fine from any region that can invoke the
+   same model id.
 
 ---
 

@@ -9,7 +9,7 @@ from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResu
 from rag_engine import messages
 from rag_engine.chat import conversational_answer, conversational_answer_stream
 from rag_engine.config import ConversationalConfig
-from rag_engine.llm import ResolvedChatModel
+from rag_engine.llm import ChatModelUnavailable, ResolvedChatModel
 from rag_engine.models import RERANKER_REUSED, ChatTurn, ConversationState, RetrievedChunk
 from rag_engine.prompts import SPOTLIGHT_DIRECTIVE
 from rag_engine.retrieval import RetrievalResult
@@ -89,9 +89,14 @@ def _main_resolver(model_id, *, temperature=0.0, max_tokens=1024):
     return ResolvedChatModel(model=_ScriptedModel(reply="ANSWER"), model_id="main"), []
 
 
-def _echo_aux_resolver(config):
-    # Aux is the offline echo model -> planning is skipped/degraded.
-    return ResolvedChatModel(model=_ScriptedModel(reply=""), model_id="echo"), []
+def _aux_resolver(config):
+    # A small auxiliary model that returns nothing, so planning degrades to a single
+    # sub-question and no follow-ups survive validation.
+    return ResolvedChatModel(model=_ScriptedModel(reply=""), model_id="aux"), []
+
+
+def _unavailable_chat_resolver(model_id, *, temperature=0.0, max_tokens=1024):
+    raise ChatModelUnavailable("no credentials")
 
 
 def test_conversational_answer_empty_question_returns_error() -> None:
@@ -101,7 +106,7 @@ def test_conversational_answer_empty_question_returns_error() -> None:
         ConversationState(),
         ConversationalConfig(),
         chat_resolver=_main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
 
     assert result.answer == ""
@@ -122,17 +127,37 @@ def test_conversational_answer_basic_flow(tmp_path: Path) -> None:
         ConversationalConfig(reranker="off"),
         retriever=retriever,
         chat_resolver=_main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
 
     assert result.answer == "ANSWER"
     assert [chunk.text for chunk in result.sources] == [chunk.text for chunk in _CHUNKS]
     assert result.model_used == "main"
-    assert result.aux_model_used == "echo"
+    assert result.aux_model_used == "aux"
     assert result.reranker_used == "off"
     assert {"plan", "retrieve", "rerank", "answer"} <= set(result.timings)
     assert captured["query"] == "What is the capital of France?"
-    assert result.plan.degraded is True
+    # A single, non-multi-part question is planned as one sub-question without degrading.
+    assert result.plan.sub_questions == ["What is the capital of France?"]
+    assert result.plan.degraded is False
+
+
+def test_conversational_answer_surfaces_model_unavailable(tmp_path: Path) -> None:
+    def retriever(run_dir, query, config):
+        return RetrievalResult(chunks=list(_CHUNKS))
+
+    result = conversational_answer(
+        tmp_path,
+        "What is the capital of France?",
+        ConversationState(),
+        ConversationalConfig(reranker="off"),
+        retriever=retriever,
+        chat_resolver=_unavailable_chat_resolver,
+        aux_resolver=_aux_resolver,
+    )
+
+    assert result.answer == ""
+    assert any(e.code == messages.CODE_MODEL_UNAVAILABLE for e in result.errors)
 
 
 def test_conversational_answer_runs_llm_rerank_for_single_query(tmp_path: Path) -> None:
@@ -237,7 +262,7 @@ def test_conversational_answer_captures_answer_prompt_trace(tmp_path: Path) -> N
         ConversationalConfig(reranker="off", followups_enabled=False, injection_prevention=False),
         retriever=retriever,
         chat_resolver=_main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
 
     # The grounded-answer stage records its rendered prompt + reply so Inspect can
@@ -263,7 +288,7 @@ def test_conversational_answer_stream_captures_answer_prompt_trace(tmp_path: Pat
         ConversationalConfig(reranker="off", followups_enabled=False),
         retriever=retriever,
         chat_resolver=main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
     list(generation)  # drain the stream
 
@@ -292,7 +317,7 @@ def test_conversational_answer_prompt_capture_failure_preserves_answer(
         ConversationalConfig(reranker="off", followups_enabled=False),
         retriever=retriever,
         chat_resolver=_main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
 
     # A failure while capturing the answer trace must never break the answer.
@@ -344,7 +369,7 @@ def test_conversational_answer_captures_answer_token_usage(tmp_path: Path) -> No
         ConversationalConfig(reranker="off", followups_enabled=False),
         retriever=retriever,
         chat_resolver=main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
 
     # Only the answer stage runs an LLM here (planning short-circuits; no
@@ -369,7 +394,7 @@ def test_conversational_answer_token_usage_empty_without_reported_usage(tmp_path
         ConversationalConfig(reranker="off", followups_enabled=False),
         retriever=retriever,
         chat_resolver=_main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
 
     assert result.token_usage == []
@@ -421,7 +446,7 @@ def test_conversational_answer_stream_streams_tokens_and_finalizes(tmp_path: Pat
         ConversationalConfig(reranker="off", followups_enabled=False),
         retriever=retriever,
         chat_resolver=main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
     tokens = list(generation)
 
@@ -467,7 +492,7 @@ def test_conversational_answer_stream_populates_dropped_followups(tmp_path: Path
         ConversationState(),
         ConversationalConfig(),
         chat_resolver=_main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
 
     assert list(generation) == []  # nothing to stream
@@ -489,7 +514,7 @@ def test_conversational_answer_stream_captures_answer_usage(tmp_path: Path) -> N
         ConversationalConfig(reranker="off", followups_enabled=False),
         retriever=retriever,
         chat_resolver=main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
     list(generation)
 
@@ -513,7 +538,7 @@ def test_conversational_answer_stream_matches_blocking(tmp_path: Path) -> None:
         config,
         retriever=retriever,
         chat_resolver=_main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
     generation = conversational_answer_stream(
         tmp_path,
@@ -522,7 +547,7 @@ def test_conversational_answer_stream_matches_blocking(tmp_path: Path) -> None:
         config,
         retriever=retriever,
         chat_resolver=_main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
     list(generation)
 
@@ -545,7 +570,7 @@ def test_conversational_answer_stream_handles_history_brace(tmp_path: Path) -> N
         history=[ChatTurn(role="assistant", content="see config {oops")],
         retriever=retriever,
         chat_resolver=_main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
     tokens = list(generation)  # must not raise
 
@@ -593,7 +618,7 @@ def test_conversational_answer_cached_chunks_skip_retrieval(tmp_path: Path) -> N
         cached_chunks=_CHUNKS,
         retriever=retriever,
         chat_resolver=_main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
 
     assert result.answer == "ANSWER"
@@ -616,7 +641,7 @@ def test_conversational_answer_updates_state(tmp_path: Path) -> None:
         ConversationalConfig(reranker="off"),
         retriever=retriever,
         chat_resolver=_main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
 
     assert "state" in result.timings
@@ -648,7 +673,7 @@ def test_conversational_answer_threads_tone_into_prompt(tmp_path: Path) -> None:
         ConversationalConfig(reranker="off", tone="Formal"),
         retriever=retriever,
         chat_resolver=main_resolver,
-        aux_resolver=_echo_aux_resolver,
+        aux_resolver=_aux_resolver,
     )
 
     # The requested tone is baked into the grounded-answer system prompt.
@@ -695,7 +720,7 @@ def test_conversational_answer_spotlights_knowledge_when_injection_prevention_on
             ),
             retriever=retriever,
             chat_resolver=main_resolver,
-            aux_resolver=_echo_aux_resolver,
+            aux_resolver=_aux_resolver,
         )
         return captured["system"]
 

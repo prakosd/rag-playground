@@ -7,6 +7,14 @@ place, and a deployment hardening checklist. It complements the operational
 and sits alongside the broader architecture + performance + security
 [code review](CODE_REVIEW.md) (which extends this audit to the FastAPI backend offload layer).
 
+## TL;DR
+
+| | |
+| --- | --- |
+| **What this is** | The project's security posture: a findings-by-severity audit (with a fix for each), the defense-in-depth already in place, and a hardening checklist. |
+| **Threat model** | The app crawls **untrusted** sites, so the main risks are **indirect prompt injection** and **stored XSS** from crawled content; **SSRF** matters only for shared/hosted deployments. |
+| **Local single-user** | Lower risk by design — several guards (SSRF block, backend auth) are **opt-in** and off by default; turn them on for shared/hosted use. |
+
 > **Threat model.** The app crawls **untrusted** websites and indexes their content, then
 > feeds that content to an LLM and renders it in the browser. The two primary concerns are
 > therefore (1) **indirect prompt injection** from crawled pages and (2) **stored XSS** from

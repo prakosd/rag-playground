@@ -2,7 +2,7 @@
 
 The pure generation helpers (``generate_answer`` / ``stream_answer``) take an
 already-resolved chat model and chunks, so a UI can stream tokens and tests can
-run offline with the echo model. ``answer_question`` orchestrates the full flow
+run offline with a fake chat model. ``answer_question`` orchestrates the full flow
 (retrieve -> resolve model -> generate) and returns a structured ``RagAnswer``.
 """
 
@@ -16,7 +16,7 @@ from artifact_store import LibraryMessage
 from log4py import get_logger
 from rag_engine import messages
 from rag_engine.config import RagConfig
-from rag_engine.llm import ResolvedChatModel, resolve_chat_model
+from rag_engine.llm import ChatModelUnavailable, ResolvedChatModel, resolve_chat_model
 from rag_engine.models import RagAnswer, RetrievedChunk, TokenUsage
 from rag_engine.prompts import (
     _DEFAULT_TONE,
@@ -97,7 +97,7 @@ class PromptGeneration:
     Iterate it (e.g. via ``st.write_stream``) to receive answer-text chunks as
     they arrive. When iteration finishes, ``text`` holds the complete answer and
     ``usage`` the token counts the model reported (``None`` when the provider
-    reports none, e.g. the echo model). The *prompt* is sent verbatim as a single
+    reports none). The *prompt* is sent verbatim as a single
     human message, so what the user sees is exactly what the model receives.
     """
 
@@ -180,9 +180,18 @@ def answer_question(
             errors=retrieval.errors,
         )
 
-    resolved, chat_warnings = chat_resolver(
-        config.llm_model, temperature=config.temperature, max_tokens=config.max_tokens
-    )
+    try:
+        resolved, chat_warnings = chat_resolver(
+            config.llm_model, temperature=config.temperature, max_tokens=config.max_tokens
+        )
+    except ChatModelUnavailable as exc:
+        _logger.warning("RAG Q&A model %r unavailable: %s", config.llm_model, exc)
+        return RagAnswer(
+            answer="",
+            sources=retrieval.chunks,
+            warnings=retrieval.warnings,
+            errors=[messages.model_unavailable(config.llm_model, str(exc))],
+        )
     _logger.info(
         "RAG Q&A over %s: model=%s, %d context chunk(s)",
         Path(run_dir).name,

@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 
 import streamlit as st
 from rag_engine import (
+    ChatModelUnavailable,
     RagConfig,
     build_rag_prompt,
     messages,
@@ -583,7 +584,11 @@ def _send_prompt(
             question=question,
             prompt_text=prompt_text,
         )
-    resolved, warnings = cached_chat_resolver(model)
+    try:
+        resolved, warnings = cached_chat_resolver(model)
+    except ChatModelUnavailable as exc:
+        render_messages(strings, [], [messages.model_unavailable(model, str(exc))])
+        return False
     render_messages(strings, warnings, [])
     with st.container(border=True):
         st.markdown(f"**{strings['BASIC_QA_ANSWER_HEADER']}**")
@@ -633,8 +638,9 @@ def _send_prompt_via_backend(
     """``BACKEND_MODE=http`` variant of :func:`_send_prompt`.
 
     The backend resolves the model and streams the answer, so ``model_used`` and any
-    echo-fallback warning arrive *with* the stream (rendered just under the answer)
-    rather than up front. A network/backend failure is a structured error, not a crash.
+    warnings/errors (including `rag.model_unavailable` when no cloud model is configured)
+    arrive *with* the stream (rendered just under the answer) rather than up front. A
+    network/backend failure is a structured error, not a crash.
     """
     with st.container(border=True):
         st.markdown(f"**{strings['BASIC_QA_ANSWER_HEADER']}**")

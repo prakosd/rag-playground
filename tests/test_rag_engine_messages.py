@@ -4,12 +4,12 @@ from artifact_store import SEVERITY_ERROR, SEVERITY_INFO, SEVERITY_WARNING
 from rag_engine import messages
 
 
-def test_model_fallback_echo_is_a_warning() -> None:
-    message = messages.model_fallback_echo("gpt-4o", "no credentials")
+def test_model_unavailable_is_an_error() -> None:
+    message = messages.model_unavailable("gpt-4o", "no credentials")
 
-    assert message.code == messages.CODE_MODEL_FALLBACK_ECHO
-    assert message.severity == SEVERITY_WARNING
-    assert message.params["requested_model"] == "gpt-4o"
+    assert message.code == messages.CODE_MODEL_UNAVAILABLE
+    assert message.severity == SEVERITY_ERROR
+    assert message.params["model"] == "gpt-4o"
 
 
 def test_classify_generation_failure_detects_ssl() -> None:
@@ -38,13 +38,6 @@ def test_no_context_is_a_warning() -> None:
     message = messages.no_context()
 
     assert message.code == messages.CODE_NO_CONTEXT
-    assert message.severity == SEVERITY_WARNING
-
-
-def test_plan_skipped_offline_is_a_warning() -> None:
-    message = messages.plan_skipped_offline()
-
-    assert message.code == messages.CODE_PLAN_SKIPPED_OFFLINE
     assert message.severity == SEVERITY_WARNING
 
 

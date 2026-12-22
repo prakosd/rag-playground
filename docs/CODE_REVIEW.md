@@ -5,6 +5,14 @@ a **Senior Cyber-Security Expert**, across three lenses — **security**, **perf
 memory**, and **convention adherence**. Findings are grouped by severity, each with an
 evidence location (`file:line`) and a concrete, **non-breaking** suggested fix.
 
+## TL;DR
+
+| | |
+| --- | --- |
+| **What** | A whole-project review across three lenses — security, performance/memory, and convention adherence — each finding tied to a `file:line` and a concrete fix. |
+| **Verdict** | A solid, conventional codebase. The items worth attention are **High** security findings on the *optional* backend/crawler (SSRF on seed URLs, an unauthenticated FastAPI backend) plus two streaming-cleanup performance bugs. |
+| **Key constraint** | Every suggested fix is **additive / behaviour-preserving** — none breaks the existing local, single-process deployment. |
+
 - **Date:** 2026-11-16
 - **Scope:** the 6 libraries under [`src/`](../src), the Streamlit app under
   [`apps/streamlit/`](../apps/streamlit), and the FastAPI backend under

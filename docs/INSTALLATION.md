@@ -10,10 +10,10 @@ Requires Python 3.11+ (3.14 recommended).
 ## Try the hosted demo (no install)
 
 A hosted instance runs on Streamlit Community Cloud at
-**<https://rag-playground-prakosd.streamlit.app/>** — open it in a browser to try Steps 1–5 with
-no setup. It answers with the offline echo model unless cloud credentials are configured, and its
-resources are shared and limited, so keep to a small crawl and index for a quick tour. To skip
-crawling and indexing entirely, use the in-app **Output Files → Sample data** panel to import a
+**<https://rag-playground-prakosd.streamlit.app/>** — open it in a browser to try Steps 1–5.
+Steps 1–3 (crawl, index, semantic search) need no setup; Steps 4–5 generate answers with a
+cloud model. Its resources are shared and limited, so keep to a small crawl and index for a
+quick tour. To skip crawling and indexing entirely, use the in-app **Output Files → Sample data** panel to import a
 ready-made crawl or vector index and jump straight to Steps 3–5.
 
 ## Run without installing anything
@@ -102,7 +102,7 @@ build a vector index:
 | `pip install -e ".[vector]"` | `vector_indexer` + offline embeddings | No |
 | `pip install -e ".[vector,bedrock]"` | + Amazon Titan embeddings | No |
 | `pip install -e ".[vector,openai]"` | + OpenAI embeddings | No |
-| `pip install -e ".[vector,rag]"` | `rag_engine` — RAG Q&A / chat (offline echo model) | No |
+| `pip install -e ".[vector,rag]"` | `rag_engine` — RAG Q&A / chat (cloud LLM for answers) | No |
 | `pip install -e ".[vector,rag,rerank]"` | + Step 5 local cross-encoder re-ranker | Yes (model) |
 | `pip install -e ".[all]"` | every library + backend | Yes |
 
@@ -139,8 +139,8 @@ startup. Non-secret, deployment-tunable defaults live separately in the committe
 In Codespaces/CI, provide credentials as environment secrets/variables instead; on
 Streamlit Community Cloud, paste them into the Secrets console (template:
 [`.streamlit/secrets.toml.example`](../.streamlit/secrets.toml.example)). The offline
-default embedding model needs no credentials, and without chat credentials
-`rag_engine` falls back to an offline echo model so Steps 3-5 still run end-to-end.
+default embedding model needs no credentials; generating answers (Steps 4–5) needs a
+cloud chat model — without one, `rag_engine` returns a clear `rag.model_unavailable` error.
 
 > **Note — protobuf/chromadb on Streamlit Cloud:** vector indexing can abort with
 > "Descriptors cannot be created directly" when a fresh build resolves a `protobuf`
