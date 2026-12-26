@@ -17,6 +17,7 @@ Dev container is defined in `.devcontainer/devcontainer.json` (Python 3.14 + Chr
 - Port `8501` is forwarded for the Streamlit app and should keep the `Streamlit rag-playground app` label.
 - `postAttachCommand` starts Streamlit with `python -m streamlit run apps/streamlit/streamlit_app.py --server.address=0.0.0.0 --server.port=8501`; keep `0.0.0.0` so forwarded ports work from containers and Codespaces.
 - `ANONYMIZED_TELEMETRY=False` is set in `containerEnv` to disable ChromaDB telemetry.
+- `CRAWL4AI_NO_CLOUD_NOTICE=1` is set in `containerEnv` to silence crawl4ai's "Cloud is live" banner (the root `Dockerfile`/`Dockerfile.backend` set it too; `dev.py` sets it for subprocesses).
 
 ## Dependencies
 

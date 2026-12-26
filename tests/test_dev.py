@@ -52,3 +52,63 @@ def test_run_requires_venv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(dev, "VENV_DIR", tmp_path / "missing")
     with pytest.raises(SystemExit):
         dev.run()
+
+
+def test_run_silences_crawl4ai_cloud_banner(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, object] = {}
+    monkeypatch.delenv("CRAWL4AI_NO_CLOUD_NOTICE", raising=False)
+    monkeypatch.setattr(dev.subprocess, "run", lambda cmd, **kwargs: captured.update(kwargs))
+
+    dev._run(["echo", "hi"])
+
+    assert captured["env"]["CRAWL4AI_NO_CLOUD_NOTICE"] == "1"
+
+
+def test_streamlit_flag_renders_booleans_lowercase() -> None:
+    assert dev._streamlit_flag(True) == "true"
+    assert dev._streamlit_flag(False) == "false"
+    assert dev._streamlit_flag(8501) == "8501"
+
+
+def test_app_config_flags_forwards_server_and_resolved_theme_base() -> None:
+    flags = dev._app_config_flags()
+
+    assert "--server.address=0.0.0.0" in flags
+    assert "--server.port=8501" in flags
+    assert "--server.enableStaticServing=true" in flags
+    base = [flag for flag in flags if flag.startswith("--theme.base=")]
+    assert base, "theme.base should be forwarded so the theme applies from the repo root"
+    base_path = Path(base[0].split("=", 1)[1])
+    assert base_path.is_absolute() and base_path.is_file()
+
+
+def test_app_config_flags_absent_config_returns_empty(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(dev, "APP_CONFIG", tmp_path / "missing.toml")
+    assert dev._app_config_flags() == []
+
+
+def test_app_config_flags_passes_builtin_theme_base_through(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = tmp_path / "config.toml"
+    config.write_text('[theme]\nbase = "light"\n', encoding="utf-8")
+    monkeypatch.setattr(dev, "APP_CONFIG", config)
+
+    # "light"/"dark" are built-in names, forwarded verbatim (not resolved to a path).
+    assert dev._app_config_flags() == ["--theme.base=light"]
+
+
+def test_run_forwards_app_config_flags(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: list[list[str]] = []
+    monkeypatch.setattr(dev, "_require_venv", lambda: Path("python"))
+    monkeypatch.setattr(dev, "_app_config_flags", lambda: ["--theme.base=/tmp/theme.toml"])
+    monkeypatch.setattr(dev.subprocess, "run", lambda cmd, **_: captured.append(cmd))
+
+    dev.run()
+
+    assert captured, "run() should invoke subprocess.run"
+    cmd = captured[0]
+    assert "run" in cmd and str(dev.APP_ENTRY) in cmd
+    assert "--theme.base=/tmp/theme.toml" in cmd

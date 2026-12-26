@@ -5,3 +5,15 @@ port = 8501
 # real, refreshable page (see site_graph_3d.static_publish).
 enableStaticServing = true
 
+# ── UI THEME TOGGLE ──────────────────────────────────────────────────────────
+# Change the one `base` line below, then restart the app:
+#   base = ".streamlit/theme-custom.toml"  → custom RAG Playground theme
+#   base = "light"                         → Streamlit's built-in light default
+#   base = "dark"                          → Streamlit's built-in dark default
+# The custom palette/fonts live in .streamlit/theme-custom.toml. `python dev.py run`
+# and the Docker image apply this config even though the app launches from the repo
+# root; see the app README's "Running Locally" for the run modes.
+# ─────────────────────────────────────────────────────────────────────────────
+[theme]
+base = ".streamlit/theme-custom.toml"
+

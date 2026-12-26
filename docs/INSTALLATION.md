@@ -90,6 +90,10 @@ playwright install --with-deps chromium # install Chromium for JS rendering
 > Debian/Ubuntu system packages and is not supported there, so run
 > `playwright install chromium` instead.
 
+> `crawl4ai-setup` (and the first crawl) print a yellow "Crawl4AI Cloud is live" banner.
+> To silence it, set `CRAWL4AI_NO_CLOUD_NOTICE=1` in your environment — `dev.py` and the
+> Docker/devcontainer images already set it for you.
+
 ### Install only what you need
 
 Each component is opt-in, so you never download the crawler's browser stack just to

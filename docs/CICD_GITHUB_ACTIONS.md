@@ -119,8 +119,13 @@ Until `DEPLOY_BACKEND` is `true`, the job is skipped — safe to merge immediate
 
 ## Deploy the frontend
 
-The Streamlit UI deploys the **easiest** way of all: **Streamlit Community Cloud auto-deploys
-from GitHub.** There is no workflow to write — every push to the connected branch redeploys.
+The frontend has two hosting paths — a free zero-config default and an opt-in AWS path that
+mirrors the backend. Pick one (or run both; they are independent).
+
+### Option A — Streamlit Community Cloud (free default)
+
+The easiest way of all: **Streamlit Community Cloud auto-deploys from GitHub.** There is no
+workflow to write — every push to the connected branch redeploys.
 
 1. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub and pick this repo.
 2. Set the entry point to `apps/streamlit/streamlit_app.py`.
@@ -129,6 +134,38 @@ from GitHub.** There is no workflow to write — every push to the connected bra
    plus `BACKEND_URL="https://<your-aws-backend>"` so the hosted UI calls your AWS backend
    instead of running compute itself (see
    [AWS_DEPLOYMENT.md § Stage 2](AWS_DEPLOYMENT.md#stage-2--split-frontend-and-backend-scale-out)).
+
+### Option B — deploy to AWS (opt-in, mirrors the backend)
+
+To host the UI on AWS too — co-located with the backend, in your own VPC — the workflow
+[`.github/workflows/deploy-frontend.yml`](../.github/workflows/deploy-frontend.yml) builds the
+crawl-capable frontend image ([`Dockerfile`](../Dockerfile)), pushes it to **Amazon ECR**, and
+rolls out an **ECS** service — exactly like the backend workflow. It is **inert until you opt
+in** and **manual-only**: because the frontend image is heavy (Chromium + Tesseract + torch),
+it is not rebuilt on every push — you run it from the **Actions** tab when you want to ship.
+
+It **reuses the backend's AWS wiring** — the same OIDC role, region, and ECS cluster — so you
+only add frontend-specific settings:
+
+1. **Create the AWS resources** (one time): a **frontend ECR repository** and an **ECS service**
+   running the frontend image (port 8501). The service can live in the **same cluster** as the
+   backend. Follow [AWS_DEPLOYMENT.md § Option B](AWS_DEPLOYMENT.md#option-b--ecs-fargate-no-servers-to-manage),
+   and give the ECS task its runtime config (`SESSIONS_ROOT` volume, S3, secrets).
+2. **Extend the OIDC role** you created for the backend so it may also push to the frontend ECR
+   repo and update the frontend ECS service (same `AWS_DEPLOY_ROLE_ARN` secret).
+3. **Tell the workflow about your setup** in the repo's **Settings → Variables → Actions**:
+   `ECR_REPOSITORY_FRONTEND`, `ECS_SERVICE_FRONTEND`, and `DEPLOY_FRONTEND` = `true` to **arm**
+   it. `AWS_REGION` + `ECS_CLUSTER` (the shared cluster) and the `AWS_DEPLOY_ROLE_ARN` secret are
+   already set from the backend.
+4. **Run it** from the **Actions** tab → *Deploy frontend (ECR → ECS)* → *Run workflow*. It
+   builds, pushes `:<commit-sha>` and `:latest` to ECR, and forces a new ECS deployment (point
+   the task definition at the `:latest` tag).
+
+> **Crawling (Step 1) on Fargate** needs ~2 GB `/dev/shm`, which Fargate cannot resize — prefer
+> EC2 or run the browser with `--disable-dev-shm-usage` (see
+> [AWS_DEPLOYMENT.md § Option B](AWS_DEPLOYMENT.md#option-b--ecs-fargate-no-servers-to-manage)).
+
+Until `DEPLOY_FRONTEND` is `true`, the job is skipped — safe to merge immediately.
 
 **Optional smoke test.** To get alerted if a deploy breaks, add a tiny scheduled workflow that
 pings the health endpoint (see [HEALTH_CHECK.md](HEALTH_CHECK.md)); it stays inert until you set

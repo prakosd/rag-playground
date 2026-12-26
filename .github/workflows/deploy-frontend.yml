@@ -1,0 +1,64 @@
+name: Deploy frontend (ECR → ECS)
+
+# Builds the Streamlit frontend image (Dockerfile), pushes it to Amazon ECR, and rolls out
+# the ECS service. INERT until you opt in: it only runs when the repository variable
+# DEPLOY_FRONTEND is "true" and the AWS settings below are provided. Streamlit Community
+# Cloud stays the free default — this is the opt-in AWS path.
+#
+# Manual-only (workflow_dispatch): the frontend image is heavy (bundles Chromium + Tesseract
+# + torch), so it is not rebuilt on every push — ship it from the Actions tab when you choose.
+# It shares the backend's cluster + region + OIDC role; only the ECR repo and ECS service are
+# frontend-specific. Full setup: docs/CICD_GITHUB_ACTIONS.md § Deploy the frontend → Option B.
+
+on:
+  workflow_dispatch: # run it manually from the Actions tab
+
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false
+
+permissions:
+  id-token: write # request a short-lived token to assume the AWS role (OIDC)
+  contents: read
+
+jobs:
+  deploy:
+    name: Build & deploy frontend
+    runs-on: ubuntu-latest
+    # Opt-in gate: set repository variable DEPLOY_FRONTEND=true once AWS is configured.
+    if: ${{ vars.DEPLOY_FRONTEND == 'true' }}
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY_FRONTEND }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE_FRONTEND }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC, no long-lived keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, tag, and push the frontend image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          SHA_TAG="$REGISTRY/$ECR_REPOSITORY:${{ github.sha }}"
+          LATEST_TAG="$REGISTRY/$ECR_REPOSITORY:latest"
+          docker build -f Dockerfile -t "$SHA_TAG" -t "$LATEST_TAG" .
+          docker push "$SHA_TAG"
+          docker push "$LATEST_TAG"
+
+      - name: Roll out to ECS (pulls the new :latest image)
+        run: |
+          aws ecs update-service \
+            --cluster "$ECS_CLUSTER" \
+            --service "$ECS_SERVICE" \
+            --force-new-deployment \
+            --region "$AWS_REGION"

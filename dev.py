@@ -24,6 +24,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 VENV_DIR = ROOT / ".venv"
 APP_ENTRY = ROOT / "apps" / "streamlit" / "streamlit_app.py"
+APP_CONFIG = ROOT / "apps" / "streamlit" / ".streamlit" / "config.toml"
+# crawl4ai prints a "Cloud is live" banner from crawl4ai-setup and the first crawl; this
+# env var silences it so `install`/`run` output stays clean. Honoured by crawl4ai itself.
+CRAWL4AI_NO_CLOUD_NOTICE = "CRAWL4AI_NO_CLOUD_NOTICE"
 
 
 def _venv_bin(name: str) -> Path:
@@ -40,10 +44,17 @@ def _playwright_args() -> list[str]:
     return ["install", "chromium"]
 
 
+def _child_env() -> dict[str, str]:
+    """Environment for subprocesses: inherit ours, defaulting the crawl4ai banner off."""
+    env = dict(os.environ)
+    env.setdefault(CRAWL4AI_NO_CLOUD_NOTICE, "1")
+    return env
+
+
 def _run(cmd: list[str | Path]) -> None:
     printable = " ".join(str(part) for part in cmd)
     print(f"\n$ {printable}", flush=True)
-    subprocess.run([str(part) for part in cmd], cwd=str(ROOT), check=True)
+    subprocess.run([str(part) for part in cmd], cwd=str(ROOT), check=True, env=_child_env())
 
 
 def _require_venv() -> Path:
@@ -67,8 +78,52 @@ def install() -> None:
     print("\nSetup complete. Start the app with:  python dev.py run")
 
 
+def _streamlit_flag(value: object) -> str:
+    """Render a scalar TOML value as a Streamlit CLI flag value."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def _app_config_flags() -> list[str]:
+    """Forward ``apps/streamlit/.streamlit/config.toml`` as ``streamlit run`` CLI flags.
+
+    ``run`` launches Streamlit from the repo root so session/output paths stay
+    root-relative, but Streamlit only auto-reads a project ``config.toml`` from its
+    working directory — the app's config would otherwise be ignored. Passing its
+    top-level scalars as flags applies the theme and server settings without moving the
+    working directory. Nested theme tables live in the ``theme.base`` file (which
+    Streamlit loads itself); ``theme.base`` file paths are rewritten to absolute so they
+    resolve from the repo root.
+    """
+    try:
+        import tomllib
+    except ModuleNotFoundError:  # Python < 3.11 bootstrap interpreter
+        return []
+    try:
+        config = tomllib.loads(APP_CONFIG.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        print(
+            f"warning: {APP_CONFIG} unreadable ({exc}); launching without its settings",
+            file=sys.stderr,
+        )
+        return []
+    flags: list[str] = []
+    for section, options in config.items():
+        if not isinstance(options, dict):
+            continue
+        for key, value in options.items():
+            if isinstance(value, (dict, list)):
+                continue  # nested tables / arrays are not forwarded as scalar flags
+            if section == "theme" and key == "base" and value not in ("light", "dark"):
+                value = str((APP_CONFIG.parent.parent / value).resolve())
+            flags.append(f"--{section}.{key}={_streamlit_flag(value)}")
+    return flags
+
+
 def run() -> None:
-    _run([_require_venv(), "-m", "streamlit", "run", APP_ENTRY])
+    python = _require_venv()
+    _run([python, "-m", "streamlit", "run", APP_ENTRY, *_app_config_flags()])
 
 
 def test() -> None:

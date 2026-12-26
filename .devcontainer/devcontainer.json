@@ -5,7 +5,8 @@
   "containerEnv": {
     "PYTHONUNBUFFERED": "1",
     "PYTHONDONTWRITEBYTECODE": "1",
-    "ANONYMIZED_TELEMETRY": "False"
+    "ANONYMIZED_TELEMETRY": "False",
+    "CRAWL4AI_NO_CLOUD_NOTICE": "1"
   },
   // --shm-size: Chromium crashes with Docker's default 64 MB /dev/shm;
   // 2 GB is the standard Playwright-in-Docker fix.

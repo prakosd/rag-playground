@@ -181,6 +181,12 @@ reproduce the dev container's system setup:
 - A crawl-capable image is large; a **query-only** backend image can skip
   Playwright/Tesseract to stay small.
 
+Both images ship to AWS (ECR → ECS) through the opt-in GitHub Actions workflows
+[`deploy-backend.yml`](../.github/workflows/deploy-backend.yml) and
+[`deploy-frontend.yml`](../.github/workflows/deploy-frontend.yml) (the frontend is
+manual-trigger since its image is heavy) — see
+[CICD_GITHUB_ACTIONS.md](CICD_GITHUB_ACTIONS.md).
+
 ---
 
 ## 8. Security checklist

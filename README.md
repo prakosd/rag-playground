@@ -127,14 +127,14 @@ crawl4ai-setup
 ```
 
 ### 5. Run the Streamlit app
-` 
+
 ```bash
-python -m streamlit run apps/streamlit/streamlit_app.py
+python dev.py run
 ```
 
 Open `http://localhost:8501`. Step 1 crawls a site; Step 2 turns the results into a vector index; Steps 3–5 run semantic search, RAG Q&A, and conversational RAG over it. Outputs are saved under `outputs/streamlit_sessions/`.
 
-> Run from the repo root so the app picks up `apps/streamlit/.streamlit/config.toml`.
+> `python dev.py run` launches from the repo root (so sessions stay under `outputs/`) and forwards `apps/streamlit/.streamlit/config.toml` — including the UI **theme** — to Streamlit. A bare `python -m streamlit run apps/streamlit/streamlit_app.py` from the root skips that forwarding. Toggle or disable the theme via the `[theme] base` line in that config file.
 
 ### 6. Run the tests
 

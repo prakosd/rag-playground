@@ -161,6 +161,13 @@ production shape.
 > task setting is EC2-launch-type only), so Chromium may crash on heavy pages. Prefer the **EC2
 > option** (which can set `--shm-size=2g`) or run the browser with `--disable-dev-shm-usage`.
 
+> **Automate the build & rollout (CI/CD).** Once the ECR repo + ECS service exist, you need not
+> run the `docker build`/`push`/`update-service` by hand: the opt-in, manual-trigger
+> [`deploy-frontend.yml`](../.github/workflows/deploy-frontend.yml) does it for you — mirroring the
+> backend's [`deploy-backend.yml`](../.github/workflows/deploy-backend.yml) and sharing its OIDC
+> role, region, and cluster. See
+> [CICD_GITHUB_ACTIONS.md § Deploy the frontend](CICD_GITHUB_ACTIONS.md#deploy-the-frontend).
+
 ## Storage: S3 + a volume for the index
 
 Two different needs, two different stores (this is the one AWS subtlety worth understanding):
