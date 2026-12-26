@@ -147,7 +147,7 @@ _PORTFOLIO_MODAL_CSS = """
 }
 
 .portfolio-modal-kicker {
-    margin: 6px 0 0;
+    margin: 2px 0 0;
     color: var(--st-text-color, #111827);
     opacity: 0.72;
     font-size: 0.95rem;
@@ -338,7 +338,7 @@ export default function (component) {
     const headerText = document.createElement("div")
     const title = appendText(headerText, "h2", "portfolio-modal-title", data.title)
     title.id = "portfolio-modal-title"
-    appendText(headerText, "p", "portfolio-modal-kicker", data.tagline)
+    appendText(headerText, "p", "portfolio-modal-kicker", data.subtitle)
     header.appendChild(headerText)
     panel.appendChild(header)
 

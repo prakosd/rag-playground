@@ -14,7 +14,8 @@ evidence location (`file:line`) and a concrete, **non-breaking** suggested fix.
 | **Key constraint** | Every suggested fix is **additive / behaviour-preserving** — none breaks the existing local, single-process deployment. |
 
 - **Date:** 2026-11-16
-- **Scope:** the 6 libraries under [`src/`](../src), the Streamlit app under
+- **Scope:** the five libraries plus the opt-in `artifact_store_s3` backend under
+  [`src/`](../src), the Streamlit app under
   [`apps/streamlit/`](../apps/streamlit), and the FastAPI backend under
   [`apps/backend/`](../apps/backend).
 - **Method:** a delegated, evidence-first pass — security via a dedicated security review,

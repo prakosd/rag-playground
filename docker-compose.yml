@@ -1,7 +1,7 @@
 # Local three-tier stack for the cloud split (see docs/CLOUD_DEPLOYMENT.md):
 #   frontend (Streamlit) + backend (FastAPI) + MinIO (S3-compatible object store).
 #
-# For the simplest Tier-1 deploy, run only the `frontend` service with a mounted
+# For the simplest Stage-1 deploy, run only the `frontend` service with a mounted
 # volume — that is the whole app in one container. Bring up the `backend` + `minio`
 # services to exercise the split, and uncomment the S3 env on `frontend` below to use
 # the `minio` object store instead of AWS.

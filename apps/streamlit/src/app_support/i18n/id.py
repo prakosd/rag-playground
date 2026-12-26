@@ -928,17 +928,19 @@ STRINGS_ID: Strings = {
     "FOOTER_LINK_README": "Baca dokumentasi",
     "FOOTER_LINK_STREAMLIT_README": "Panduan app",
     # ── Portfolio modal ──────────────────────────────────────────────────
-    "PORTFOLIO_MODAL_TITLE": "Hai, saya {author}",
+    "PORTFOLIO_MODAL_TITLE": "👋 Hai, saya {author}",
+    "PORTFOLIO_MODAL_SUBTITLE": "Playground praktik langsung untuk belajar RAG",
     "PORTFOLIO_MODAL_BODY": (
-        "Saya membangun proyek ini sebagai RAG playground berbasis eksperimen "
-        "langsung dengan bantuan AI. Saat ini aplikasinya bisa meng-crawl situs "
-        "web dan mengubah halaman menjadi Markdown yang rapi. Berikutnya, saya "
-        "akan menambahkan vector embeddings, semantic search, tanya jawab RAG, "
-        "dan eksperimen conversational RAG."
+        "Ini playground open-source untuk belajar Retrieval-Augmented "
+        "Generation secara langsung dari hulu ke hilir. Aplikasinya meng-crawl "
+        "situs web menjadi Markdown yang rapi, membangun vector index, lalu "
+        "memungkinkan kamu menjalankan semantic search, tanya jawab RAG, dan "
+        "conversational RAG multi-giliran — semuanya dalam satu alur terpandu."
     ),
     "PORTFOLIO_MODAL_CTA": (
-        "Kalau proyek ini menarik atau berguna, mari terhubung di LinkedIn atau "
-        "beri star di repo GitHub. Saya senang berbagi progres dan bertukar catatan."
+        "Kalau ini berguna atau sekadar bikin penasaran, sapa saya di LinkedIn "
+        "atau beri star repo-nya di GitHub ⭐. Saya selalu senang bertukar "
+        "catatan soal RAG dan berbagi rencana berikutnya."
     ),
     "PORTFOLIO_MODAL_LINK_LINKEDIN": "Terhubung di LinkedIn",
     "PORTFOLIO_MODAL_LINK_GITHUB": "Beri star repo GitHub",

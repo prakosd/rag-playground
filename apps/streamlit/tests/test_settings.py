@@ -49,6 +49,8 @@ def test_settings_load_values_from_env_defaults() -> None:
     assert settings.crawl_timeout == 60.0
     assert settings.crawl_max_file_size_mb == 10.0
     assert settings.ui_download_limit_mb == 500
+    assert settings.portfolio_modal_first_delay_seconds == 60
+    assert settings.portfolio_modal_repeat_days == 7
     assert settings.sessions_root == "outputs/streamlit_sessions"
     assert settings.session_retention_days == 7
     assert settings.storage_backend == "local"
@@ -74,6 +76,8 @@ def test_settings_read_overrides_from_environment(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setenv("SESSION_RETENTION_DAYS", "30")
     monkeypatch.setenv("SESSIONS_ROOT", "/data/sessions")
     monkeypatch.setenv("SEMANTIC_SEARCH_DEFAULT_TAB", "preview")
+    monkeypatch.setenv("PORTFOLIO_MODAL_FIRST_DELAY_SECONDS", "5")
+    monkeypatch.setenv("PORTFOLIO_MODAL_REPEAT_DAYS", "14")
 
     # The process environment takes precedence over the .env.defaults file.
     settings = Settings()
@@ -84,6 +88,8 @@ def test_settings_read_overrides_from_environment(monkeypatch: pytest.MonkeyPatc
     assert settings.session_retention_days == 30
     assert settings.sessions_root == "/data/sessions"
     assert settings.semantic_search_default_tab == "preview"
+    assert settings.portfolio_modal_first_delay_seconds == 5
+    assert settings.portfolio_modal_repeat_days == 14
 
 
 def test_settings_warns_when_signing_secret_is_default(caplog: pytest.LogCaptureFixture) -> None:

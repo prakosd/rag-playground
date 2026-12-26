@@ -274,3 +274,17 @@ def test_status_next_fetches_has_count_placeholder() -> None:
 def test_status_more_urls_has_count_placeholder() -> None:
     assert "{count}" in STRINGS_EN["STATUS_MORE_URLS"]
     assert "{count}" in STRINGS_ID["STATUS_MORE_URLS"]
+
+
+def test_portfolio_modal_subtitle_exists_in_all_locales() -> None:
+    # The modal subtitle is its own string (decoupled from FOOTER_TAGLINE), so it
+    # must be present in both catalogs.
+    assert STRINGS_EN["PORTFOLIO_MODAL_SUBTITLE"]
+    assert STRINGS_ID["PORTFOLIO_MODAL_SUBTITLE"]
+
+
+def test_portfolio_modal_title_has_author_placeholder() -> None:
+    # The shell formats this title with .format(author=...); the placeholder must
+    # survive any copy change or the author name disappears from the heading.
+    assert "{author}" in STRINGS_EN["PORTFOLIO_MODAL_TITLE"]
+    assert "{author}" in STRINGS_ID["PORTFOLIO_MODAL_TITLE"]

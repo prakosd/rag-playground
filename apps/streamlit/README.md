@@ -104,7 +104,11 @@ Everything the user sees and interacts with. Responsibilities:
   is active).
 - Runs a one-time startup cleanup of old session folders (`_run_startup_cleanup`, cached with
   `@st.cache_resource`).
-- Renders the global footer and browser-timed portfolio modal with translated copy.
+- Renders the global footer and the browser-timed portfolio (intro) modal with
+  translated copy. Its appear delay and repeat interval are operator-configurable via
+  `PORTFOLIO_MODAL_FIRST_DELAY_SECONDS` / `PORTFOLIO_MODAL_REPEAT_DAYS` (see
+  [CONFIGURATION.md](../../docs/CONFIGURATION.md)), and the modal's subtitle is its own
+  string (`PORTFOLIO_MODAL_SUBTITLE`), independent of the footer tagline.
 
 The current multipage pass uses dedicated modules in `app_pages/` for every workflow step. Step 1 (`app_pages/crawl4md.py`) renders the crawler content area and Step 2 (`app_pages/vector_index.py`) renders the vector-index content area, both through callbacks from the shared shell. Steps 3-5 (`semantic_search.py`, `basic_rag_qa.py`, `conversational_rag.py`) are implemented over the `rag_engine` library: each receives a `RagPageContext` with an index picker, runs synchronously (Steps 3-4 show a spinner; Step 5 shows a live `st.status` driven by the pipeline's `progress_callback`), and renders the structured `RagAnswer`/`RetrievalResult`/`ConversationalAnswer`. They reuse the same width, title/subtitle placement, session-control row, language selector placement, footer, and restrained Streamlit-native styling as the crawler page so navigation feels continuous.
 

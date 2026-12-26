@@ -3,7 +3,7 @@
 An **additive** HTTP layer over the rag-playground libraries. It reuses `rag_engine`
 (and the shared `artifact_store` path guard) without changing the Streamlit app or
 the libraries, so the frontend keeps working in-process today and can call this
-service later (see the app's `BACKEND_MODE=http`). Part of the Tier-2 split in
+service later (see the app's `BACKEND_MODE=http`). Part of the Stage-2 split in
 [docs/CLOUD_DEPLOYMENT.md](../../docs/CLOUD_DEPLOYMENT.md).
 
 ## Run

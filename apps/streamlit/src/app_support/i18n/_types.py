@@ -567,6 +567,7 @@ class Strings(TypedDict):
     FOOTER_LINK_STREAMLIT_README: str
     # ── Portfolio modal ──────────────────────────────────────────────────
     PORTFOLIO_MODAL_TITLE: str  # template: {author}
+    PORTFOLIO_MODAL_SUBTITLE: str
     PORTFOLIO_MODAL_BODY: str
     PORTFOLIO_MODAL_CTA: str
     PORTFOLIO_MODAL_LINK_LINKEDIN: str

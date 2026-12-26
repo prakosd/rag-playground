@@ -3,7 +3,7 @@
 This document records the security posture of **rag-playground**: a findings-by-severity
 audit (with the fix or recommendation for each), the defense-in-depth practices already in
 place, and a deployment hardening checklist. It complements the operational
-[Security checklist](CLOUD_DEPLOYMENT.md#8-security-checklist) in the cloud-deployment guide,
+[Security checklist](AWS_DEPLOYMENT.md#security-checklist) in the AWS deployment runbook,
 and sits alongside the broader architecture + performance + security
 [code review](CODE_REVIEW.md) (which extends this audit to the FastAPI backend offload layer).
 
@@ -204,4 +204,4 @@ The optional FastAPI backend (`BACKEND_MODE=http`) adds a networked attack surfa
       the frontend) and `BLOCK_PRIVATE_NETWORKS=true`, and leave `ALLOW_PAGE_SCRIPTS` unset —
       see [Networked backend hardening](#networked-backend-hardening).
 - [ ] Keep **session retention** short; sessions hold user content and encrypted credentials.
-- [ ] Review the operational [Security checklist](CLOUD_DEPLOYMENT.md#8-security-checklist).
+- [ ] Review the operational [Security checklist](AWS_DEPLOYMENT.md#security-checklist) in the AWS runbook.

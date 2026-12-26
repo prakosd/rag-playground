@@ -899,16 +899,19 @@ STRINGS_EN: Strings = {
     "FOOTER_LINK_README": "Read the docs",
     "FOOTER_LINK_STREAMLIT_README": "App docs",
     # ── Portfolio modal ──────────────────────────────────────────────────
-    "PORTFOLIO_MODAL_TITLE": "Hi, I'm {author}",
+    "PORTFOLIO_MODAL_TITLE": "👋 Hi, I'm {author}",
+    "PORTFOLIO_MODAL_SUBTITLE": "A hands-on playground for learning RAG",
     "PORTFOLIO_MODAL_BODY": (
-        "I'm building this project as a hands-on AI-assisted RAG playground. "
-        "Today it crawls websites and turns pages into clean Markdown. Next, "
-        "I'm extending it with vector embeddings, semantic search, RAG question "
-        "answering, and conversational RAG experiments."
+        "This is a hands-on, open-source playground for learning "
+        "Retrieval-Augmented Generation end to end. It crawls a website into "
+        "clean Markdown, builds a vector index, and lets you run semantic "
+        "search, RAG question-answering, and multi-turn conversational RAG — "
+        "all in one guided workflow."
     ),
     "PORTFOLIO_MODAL_CTA": (
-        "If this project is useful or interesting, connect with me on LinkedIn "
-        "or star the GitHub repo. I'd love to share progress and compare notes."
+        "If it's useful or just sparks your curiosity, say hi on LinkedIn or "
+        "star the repo on GitHub ⭐. I'm always happy to swap notes on RAG and "
+        "share what's coming next."
     ),
     "PORTFOLIO_MODAL_LINK_LINKEDIN": "Connect on LinkedIn",
     "PORTFOLIO_MODAL_LINK_GITHUB": "Star the GitHub repo",

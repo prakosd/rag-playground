@@ -37,7 +37,7 @@ on pushes to `master` and on every pull request, and runs three jobs in parallel
 | Job | What it does | Python |
 | --- | --- | --- |
 | **Lint (ruff)** | `ruff check` (bugs/style) + `ruff format --check` (formatting) across the libraries, app, and backend. | 3.12 |
-| **Library tests** | `pytest tests/` — the five libraries' ~1,200 tests, across a **version matrix**. | 3.11, 3.12, 3.13, 3.14 |
+| **Library tests** | `pytest tests/` — the libraries' ~1,200 tests, across a **version matrix**. | 3.11, 3.12, 3.13, 3.14 |
 | **App + backend tests** | `pytest apps/streamlit/tests apps/backend` — the Streamlit app and FastAPI backend. | 3.12 |
 
 Design choices worth knowing:
@@ -64,6 +64,9 @@ next to each commit and on every pull request, with a required-checks gate you c
 CI runs exactly what you can run yourself — do this before pushing to avoid red builds:
 
 ```bash
+# one-time: install the dev tools + libraries/app/backend in editable mode (as CI does)
+pip install -e ".[dev,all]" -e "apps/streamlit[dev]" -e "apps/backend[dev]"
+
 # lint (exactly what the "Lint" job runs)
 python -m ruff check src/ tests/ apps/streamlit/streamlit_app.py apps/streamlit/app_pages/ apps/streamlit/src/ apps/streamlit/tests/ apps/backend
 python -m ruff format --check src/ tests/ apps/streamlit/streamlit_app.py apps/streamlit/app_pages/ apps/streamlit/src/ apps/streamlit/tests/ apps/backend
@@ -107,8 +110,9 @@ Then connect GitHub to AWS **without long-lived keys**, using OIDC:
    - **Secrets → Actions:** `AWS_DEPLOY_ROLE_ARN` = the role's ARN.
    - **Variables → Actions:** `AWS_REGION`, `ECR_REPOSITORY`, `ECS_CLUSTER`, `ECS_SERVICE`, and
      finally `DEPLOY_BACKEND` = `true` to **arm** the workflow.
-4. **Push to `master`** (or run it manually from the Actions tab). It builds, pushes
-   `:<commit-sha>` and `:latest` to ECR, and forces a new ECS deployment that pulls `:latest`
+4. **Push to `master`** a change under `apps/backend/**`, `src/**`, `Dockerfile.backend`, or the
+   workflow file itself (or run it manually from the Actions tab — the only triggers). It builds,
+   pushes `:<commit-sha>` and `:latest` to ECR, and forces a new ECS deployment that pulls `:latest`
    (point your ECS task definition at the `:latest` tag).
 
 Until `DEPLOY_BACKEND` is `true`, the job is skipped — safe to merge immediately.
@@ -121,17 +125,17 @@ from GitHub.** There is no workflow to write — every push to the connected bra
 1. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub and pick this repo.
 2. Set the entry point to `apps/streamlit/streamlit_app.py`.
 3. Add secrets in the app's **Settings → Secrets** (`.streamlit/secrets.toml` format): any
-   `AWS_*` / `OPENAI_API_KEY` you need, and — for the **Tier 2 split** — `BACKEND_MODE="http"`
+   `AWS_*` / `OPENAI_API_KEY` you need, and — for the **Stage 2 split** — `BACKEND_MODE="http"`
    plus `BACKEND_URL="https://<your-aws-backend>"` so the hosted UI calls your AWS backend
    instead of running compute itself (see
-   [AWS_DEPLOYMENT.md § Tier 2](AWS_DEPLOYMENT.md#tier-2--split-frontend-and-backend-scale-out)).
+   [AWS_DEPLOYMENT.md § Stage 2](AWS_DEPLOYMENT.md#stage-2--split-frontend-and-backend-scale-out)).
 
 **Optional smoke test.** To get alerted if a deploy breaks, add a tiny scheduled workflow that
 pings the health endpoint (see [HEALTH_CHECK.md](HEALTH_CHECK.md)); it stays inert until you set
 a `HEALTHCHECK_URL` repo variable:
 
 ```yaml
-# .github/workflows/smoke-test.yml
+# Create this file at .github/workflows/smoke-test.yml (it does not exist yet):
 name: Smoke test
 on:
   workflow_dispatch:
@@ -141,8 +145,15 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ vars.HEALTHCHECK_URL != '' }}
     steps:
-      - run: curl --fail --silent --show-error "${{ vars.HEALTHCHECK_URL }}"
+      - name: Probe health (follow the Community Cloud session redirect)
+        run: |
+          code=$(curl -sSL -b "" -o /dev/null -w '%{http_code}' "${{ vars.HEALTHCHECK_URL }}")
+          test "$code" = "200" || { echo "Unhealthy: HTTP $code"; exit 1; }
 ```
+
+> `-L -b ""` follows redirects with the cookie engine on: Streamlit Community Cloud answers a
+> cookieless request with a `303` session handshake, so a plain `curl --fail` reports a false
+> failure. A bare FastAPI backend `/health` needs no cookies. See [HEALTH_CHECK.md](HEALTH_CHECK.md).
 
 ## Troubleshooting
 

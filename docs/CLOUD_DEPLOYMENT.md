@@ -33,7 +33,7 @@ clarifications keep it aligned with how this codebase is actually built:
 | --- | --- | --- |
 | **Backend** = "Python scripts/API doing the compute, LLM calls" on EC2 **or Lambda** | ✅ mostly | The five libraries (`log4py`, `artifact_store`, `crawl4md`, `vector_indexer`, `rag_engine`) **already are** the backend — pure Python, UI-independent, enforced by boundary tests. A FastAPI service is a thin *transport* wrapper, not a rewrite. **Lambda is a poor fit** for Step 1 (crawling drives a real Chromium via Playwright — needs ~2 GB shared memory, system libraries, and often runs longer than Lambda's 15-minute cap) and for heavy Step 2 indexing / local re-ranking (Torch). Prefer **containers** (ECS Fargate / EC2 / AWS Batch); Azure: **Container Apps** / **Container Instances**. Lightweight RAG queries *could* be serverless, but they share the same heavy dependency image, so one container backend is simpler. |
 | **Storage** = persistent volume for Output Files, e.g. **S3** | ✅ with a caveat | S3 (Azure: **Blob Storage**) is right for **durable, exportable artifacts** — crawl Markdown, signed zips, exported folders. But the **vector index is a local ChromaDB** (SQLite + files); you **cannot point Chroma directly at S3**. Options: (a) a **persistent volume** (EFS / EBS; Azure **Files**) for single-instance — simplest; (b) **sync** the index directory to/from object storage around index/open; (c) a **managed/remote vector store**. Near-term target: volume for indexes **+** object storage for durable artifacts. |
-| **Frontend** = Streamlit UI | ✅ | Correct. But Streamlit is **stateful** (`st.session_state`, background threads, `@st.cache_resource`, on-disk JSONL histories), so the simplest cloud shape is a **single frontend instance with a persistent volume**. True horizontal scale-out needs externalized state (see Tier 2). |
+| **Frontend** = Streamlit UI | ✅ | Correct. But Streamlit is **stateful** (`st.session_state`, background threads, `@st.cache_resource`, on-disk JSONL histories), so the simplest cloud shape is a **single frontend instance with a persistent volume**. True horizontal scale-out needs externalized state (see Stage 2). |
 
 **Bottom line:** the hard architectural work — decoupling compute from the UI — is
 **already done**. What remains is (1) making storage location-independent, (2)
@@ -55,7 +55,7 @@ optionally exposing the libraries over HTTP, and (3) containerizing.
   environment-only and are read by their own SDKs. Streamlit Community Cloud already
   injects `secrets.toml` as environment variables.
 - **Opt-in dependency extras.** `[crawl]`, `[vector]`, `[bedrock]`, `[openai]`,
-  `[rag]`, `[rerank]`, `[all]` — a backend image installs only what it runs.
+  `[rag]`, `[rerank]`, `[s3]`, `[all]` — a backend image installs only what it runs.
 - **Structured, localizable messages.** Libraries emit `LibraryMessage` (stable
   `code` + English `default_text` + `params`), so an HTTP API can serialize
   errors/warnings as JSON without leaking UI strings.
@@ -74,15 +74,15 @@ optionally exposing the libraries over HTTP, and (3) containerizing.
 | Direct filesystem I/O for artifacts (crawl output, zips, histories, progress) | `crawl4md.writer`, `artifact_store.archives`, `*_history.jsonl`, `crawl4md.progress` | ✅ Seam added (B2); 🟡 consumers pending (B3). |
 | Vector index persisted to a local Chroma dir | `vector_indexer.indexer` | 🟡 Keep ChromaDB on a volume (or sync to object storage); a **managed/distributed vector store** (OpenSearch, pgvector, Pinecone…) is pluggable via the `VectorStore`/`VectorSearcher` abstraction — record its `store_backend` in the manifest. |
 | Session cleanup via local `mtime` + `shutil.rmtree` | `session_manager.cleanup_old_sessions` | ✅ Routed through the `StorageBackend` seam (default local); S3 via `STORAGE_BACKEND=s3`. |
-| Background jobs are in-process threads | `crawl_jobs`, `vector_index_jobs` | 🟡 Fine for a single instance; a distributed queue is a Tier 2 item. |
-| Per-session state cached in one process (`@st.cache_resource`) + browser `localStorage` | `resource_cache`, session records | ⬜ Externalize for multi-instance (Tier 2). |
+| Background jobs are in-process threads | `crawl_jobs`, `vector_index_jobs` | 🟡 Fine for a single instance; a distributed queue is a Stage 2 item. |
+| Per-session state cached in one process (`@st.cache_resource`) + browser `localStorage` | `resource_cache`, session records | ⬜ Externalize for multi-instance (Stage 2). |
 | Shared secret in config default | `ZIP_SIGNING_SECRET` | ⬜ Move to a secrets manager per deployment. |
 
 ---
 
 ## 4. Reference architecture
 
-### Tier 1 — single-instance container (near-term, lowest risk)
+### Stage 1 — single-instance container (near-term, lowest risk)
 
 The whole app in one container, libraries embedded (today's in-process behavior),
 with durable data on mounted/object storage. Achievable with B1 + storage backend
@@ -99,7 +99,7 @@ flowchart LR
   FE --> LLM["Bedrock / OpenAI"]
 ```
 
-### Tier 2 — split frontend + backend API (scale-out)
+### Stage 2 — split frontend + backend API (scale-out)
 
 Stand up the FastAPI backend (B5) and flip the frontend to call it over HTTP
 (`BACKEND_MODE=http`, B6). Externalize jobs and session/conversation state so the
@@ -177,7 +177,7 @@ reproduce the dev container's system setup:
 - **Playwright Chromium** (`playwright install --with-deps chromium`) and
   `crawl4ai-setup` for Step 1 crawling.
 - **`--shm-size=2g`** — Chromium crashes on the 64 MB Docker default.
-- Expose **8501** for Streamlit; the backend picks its own port.
+- Expose **8501** for Streamlit; the backend listens on **8000**.
 - A crawl-capable image is large; a **query-only** backend image can skip
   Playwright/Tesseract to stay small.
 
@@ -185,21 +185,21 @@ reproduce the dev container's system setup:
 
 ## 8. Security checklist
 
-See [SECURITY.md](SECURITY.md) for the full findings-by-severity audit. In brief:
+Security is covered in full by [SECURITY.md](SECURITY.md) — the findings-by-severity audit plus
+the canonical [deployment hardening checklist](SECURITY.md#deployment-hardening-checklist); the
+hands-on steps live in the [AWS runbook](AWS_DEPLOYMENT.md#security-checklist). The
+architecture-level essentials:
 
-- Put `AWS_*`, `OPENAI_API_KEY`, and `ZIP_SIGNING_SECRET` in a **secrets manager**
-  (AWS Secrets Manager / Azure Key Vault), injected as environment variables — never
-  baked into an image or committed. `ZIP_SIGNING_SECRET` is dual-purpose (it signs
-  downloadable zips **and** derives the credential-encryption key), so the shipped
-  development default must be overridden per deployment — the app logs a startup
-  warning while it is in use.
-- For shared / multi-tenant crawl, restrict **network egress** (deny RFC1918 /
-  link-local / metadata ranges) — the crawler does not block private-IP seed URLs.
-- Terminate TLS at the CDN/load balancer; keep the container ports private.
-- Scope object-storage and volume access with least-privilege IAM roles.
-- The `SSL: CERTIFICATE_VERIFY_FAILED` error some users see comes from a
-  TLS-intercepting proxy; fix it with a correct CA bundle in the backend
-  environment rather than disabling verification.
+- **Secrets** (`AWS_*`, `OPENAI_API_KEY`, `ZIP_SIGNING_SECRET`) belong in a secrets manager
+  (AWS Secrets Manager / Azure Key Vault), injected as env vars — never baked into an image.
+  (With the shipped `ZIP_SIGNING_SECRET` default the app **refuses to start** on a networked
+  deployment.)
+- **Terminate TLS** at the CDN / load balancer; keep container ports private.
+- **Least-privilege IAM** for object storage and volumes.
+- For shared / multi-tenant crawl, enable the crawler's SSRF guard **and** restrict network
+  egress (deny RFC1918 / link-local / metadata ranges) as defense in depth.
+- A `SSL: CERTIFICATE_VERIFY_FAILED` error is a TLS-intercepting proxy — fix it with a correct
+  CA bundle in the backend environment, not by disabling verification.
 
 ---
 
@@ -213,8 +213,8 @@ See [SECURITY.md](SECURITY.md) for the full findings-by-severity audit. In brief
 | B4 | `artifact_store_s3` package + `[s3]` extra + `STORAGE_BACKEND` selector | medium | ✅ Done |
 | B5 | FastAPI backend service (additive, standalone) | medium | ✅ Done — `/health`, `/rag/search`, `/rag/answer`, `/rag/generate`, `/rag/conversational`, `/crawl` (job + cancel), `/index` (job + cancel) |
 | B6 | `BACKEND_MODE=http` client path in the frontend (default `inprocess`) | higher | ✅ Done — every step offloadable (crawl + index jobs + the read path), streamed with cancel; the crawl/index jobs need frontend+backend shared storage |
-| B7 | Production Dockerfiles + `docker-compose` (local 3-tier with MinIO/LocalStack) | low | ✅ Done |
-| Tier 2 | Distributed job queue + DB-backed session/conversation state for multi-instance | higher | ⬜ (future) |
+| B7 | Production Dockerfiles + `docker-compose` (local 3-tier with MinIO) | low | ✅ Done |
+| Stage 2 | Distributed job queue + DB-backed session/conversation state for multi-instance | higher | ⬜ (future) |
 
 Each phase keeps the app working with today's **local, in-process defaults**; cloud
 behavior is opt-in via configuration.

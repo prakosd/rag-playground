@@ -102,14 +102,22 @@ crawl/index/RAG config models.
 | `CONV_RAG_SESSION_COST_QUOTA` | `1.0` | Per-session USD cost budget shown beside the Step 5 token quota. Display-only; overridable per deploy |
 | `CONV_RAG_CHAT_PANEL_HEIGHT_PX` | `460` | Starting height (px) of the Step 5 scrollable conversation panel. Taller shows more of the chat at once but pushes the composer and the panels below it further down. Both Step 5 and the launched showcase use this as the starting height and let you **drag** the panel taller/shorter (the dragged height persists across reruns) |
 | `SESSIONS_ROOT` | `outputs/streamlit_sessions` | Filesystem root for all per-session files (crawls, indexes, histories, logs). Relative paths resolve against the app's working directory; set an absolute path (e.g. a mounted volume) for a containerized/cloud deployment — see [CLOUD_DEPLOYMENT.md](CLOUD_DEPLOYMENT.md) |
+| `STORAGE_BACKEND` | `local` | Where durable artifacts (crawl Markdown, exported zips, histories) live: `local` (the filesystem under `SESSIONS_ROOT`) or `s3` (a shared bucket for a cloud deployment). The vector index still needs a mounted volume — Chroma can't live on S3. See [CLOUD_DEPLOYMENT.md](CLOUD_DEPLOYMENT.md) |
+| `STORAGE_S3_BUCKET` | *(empty)* | S3 bucket name for durable artifacts; required when `STORAGE_BACKEND=s3`, ignored otherwise |
+| `STORAGE_S3_PREFIX` | *(empty)* | Optional key prefix inside the bucket, so one bucket can be shared across sessions/deployments |
+| `BACKEND_MODE` | `inprocess` | `inprocess` runs the crawl/index/RAG compute inside the app (default); `http` offloads it to the FastAPI backend at `BACKEND_URL`. See [CLOUD_DEPLOYMENT.md](CLOUD_DEPLOYMENT.md) |
+| `BACKEND_URL` | `http://localhost:8000` | Base URL of the FastAPI backend, used only when `BACKEND_MODE=http` |
+| `BACKEND_AUTH_TOKEN` | *(empty)* | Shared secret sent as an `X-Backend-Token` header when `BACKEND_MODE=http`; must match the backend's `BACKEND_AUTH_TOKEN`. Empty sends no header (local use). Keep the real value in secrets, not this file |
 | `SESSION_RETENTION_DAYS` | `7` | Days an inactive browser session's files are kept before startup cleanup deletes them (loading or crawling resets the clock) |
 | `UI_DOWNLOAD_LIMIT_MB` | `500` | Largest file or folder-zip served as a download |
 | `UI_PREVIEW_LIMIT_KB` | `256` | Largest inline text preview |
 | `UI_LIVE_REFRESH_SEC` | `3` | Seconds between live crawl/index progress refreshes |
 | `UI_DOWNLOADS_REFRESH_SEC` | `7` | Seconds between Output Files panel refreshes |
+| `PORTFOLIO_MODAL_FIRST_DELAY_SECONDS` | `60` | Seconds the personal intro pop-up waits after a first visit before it appears (non-blocking); lower shows it sooner (0 ≈ immediately), raise waits longer |
+| `PORTFOLIO_MODAL_REPEAT_DAYS` | `7` | Days before the intro pop-up may reappear after it is dismissed (tracked per browser); lower brings it back sooner, raise shows it less often |
 | `LOG_LEVEL` | `INFO` | Minimum log level for the terminal + log file (threshold: DEBUG < INFO < WARNING < ERROR; `WARN` accepted) |
 | `LOG_FILE` | `logs/app.log` | Per-session developer log path (relative to each session's folder); surfaced as a preview/download in the Files & folders panel |
-| `ZIP_SIGNING_SECRET` | `rag-playground-prakosd-dev-zip-key` | Shared key that signs downloaded zips (so a folder can be re-uploaded to an instance using the same key) **and** derives the per-session credential-encryption key; override per deployment — the shipped dev default logs a startup warning. See [SECURITY.md](SECURITY.md) |
+| `ZIP_SIGNING_SECRET` | `rag-playground-prakosd-dev-zip-key` | Shared key that signs downloaded zips (so a folder can be re-uploaded to an instance using the same key) **and** derives the per-session credential-encryption key; override per deployment — with the shipped dev default the app only warns locally but **refuses to start** on a networked deployment (`BACKEND_MODE=http`/`STORAGE_BACKEND=s3`). See [SECURITY.md](SECURITY.md) |
 
 These are *starting defaults* for the forms; users can still override most of them
 per crawl/index in the UI. See `.env.defaults` for the inline documentation.

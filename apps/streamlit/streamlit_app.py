@@ -59,13 +59,12 @@ from app_support.shell.constants import (
     _AUTHOR_NAME,
     _CREATE_TOAST_STATE,
     _FORM_MAX_WIDTH_PX,
+    _HOURS_PER_DAY,
     _LOAD_TOAST_STATE,
     _PENDING_PAGE_TOAST_STATE,
     _PORTFOLIO_MODAL_COMPONENT_KEY,
-    _PORTFOLIO_MODAL_FIRST_DELAY_SECONDS,
     _PORTFOLIO_MODAL_LAST_DISMISSED_FIELD,
     _PORTFOLIO_MODAL_LAST_SHOWN_FIELD,
-    _PORTFOLIO_MODAL_REPEAT_HOURS,
     _PROJECT_GITHUB_URL,
     _README_URL,
     _SESSION_STORAGE_KEY,
@@ -320,22 +319,23 @@ def _render_footer() -> None:
 
 def _render_portfolio_modal() -> None:
     strings = get_strings(st.session_state.get("language", _DEFAULT_LANGUAGE))
+    settings = get_settings()
     should_show = should_show_portfolio_modal(
         browser_sessions_hydrated=st.session_state.browser_sessions_hydrated,
         last_dismissed_at=st.session_state.get(_PORTFOLIO_MODAL_LAST_DISMISSED_FIELD),
-        repeat_after_hours=_PORTFOLIO_MODAL_REPEAT_HOURS,
+        repeat_after_hours=settings.portfolio_modal_repeat_days * _HOURS_PER_DAY,
     )
     _PORTFOLIO_MODAL_COMPONENT(
         key=_PORTFOLIO_MODAL_COMPONENT_KEY,
         height=0,
         data={
             "shouldShow": should_show,
-            "delaySeconds": _PORTFOLIO_MODAL_FIRST_DELAY_SECONDS,
+            "delaySeconds": settings.portfolio_modal_first_delay_seconds,
             "storageKey": _SESSION_STORAGE_KEY,
             "lastShownField": _PORTFOLIO_MODAL_LAST_SHOWN_FIELD,
             "lastDismissedField": _PORTFOLIO_MODAL_LAST_DISMISSED_FIELD,
             "title": strings["PORTFOLIO_MODAL_TITLE"].format(author=_AUTHOR_NAME),
-            "tagline": strings["FOOTER_TAGLINE"],
+            "subtitle": strings["PORTFOLIO_MODAL_SUBTITLE"],
             "body": strings["PORTFOLIO_MODAL_BODY"],
             "cta": strings["PORTFOLIO_MODAL_CTA"],
             "linkedinLabel": strings["PORTFOLIO_MODAL_LINK_LINKEDIN"],

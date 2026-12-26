@@ -285,6 +285,16 @@ class Settings(BaseSettings):
     # re-uploaded to an instance using the same key. Overridable per deployment.
     zip_signing_secret: str
 
+    # ── Portfolio intro modal ────────────────────────────────────────────────
+    # Seconds the personal intro pop-up waits after a first visit before it
+    # appears (it is non-blocking — the app stays usable meanwhile). Lower shows
+    # it sooner (0 ≈ immediately); raise waits longer.
+    portfolio_modal_first_delay_seconds: int
+    # Days before the intro pop-up may reappear after it is dismissed (the
+    # dismissal time is kept in that browser's local storage). Lower brings it
+    # back sooner; raise shows it less often.
+    portfolio_modal_repeat_days: int
+
     # ── Logging ──────────────────────────────────────────────────────────
     # Minimum log level shown in the terminal and the log file (threshold model:
     # DEBUG < INFO < WARNING < ERROR; the user-facing WARN is accepted for
