@@ -135,4 +135,6 @@ def chat_model_label(model_id: str, strings: Strings) -> str:
     info = get_chat_model_info(model_id)
     if info is None:
         return model_id
-    return f"{info.label} · {strings[_SIZE_STRING_KEYS[info.size]]} · {strings['RAG_LLM_TAG_CLOUD']}"
+    return (
+        f"{info.label} · {strings[_SIZE_STRING_KEYS[info.size]]} · {strings['RAG_LLM_TAG_CLOUD']}"
+    )

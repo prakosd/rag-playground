@@ -73,9 +73,7 @@ def test_condense_question_without_history_returns_trimmed_question() -> None:
 
 
 def test_generate_chat_answer_includes_question() -> None:
-    answer = generate_chat_answer(
-        make_fake_chat_model(), "What is its capital?", _CHUNKS, _HISTORY
-    )
+    answer = generate_chat_answer(make_fake_chat_model(), "What is its capital?", _CHUNKS, _HISTORY)
 
     assert "What is its capital?" in answer
 

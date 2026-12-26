@@ -433,9 +433,7 @@ def chat_answer(
         )
     except ChatModelUnavailable as exc:
         _logger.warning("Conversational RAG model %r unavailable: %s", config.llm_model, exc)
-        return RagAnswer(
-            answer="", errors=[messages.model_unavailable(config.llm_model, str(exc))]
-        )
+        return RagAnswer(answer="", errors=[messages.model_unavailable(config.llm_model, str(exc))])
     _logger.info(
         "Conversational RAG over %s: model=%s, %d turn(s) of history",
         Path(run_dir).name,
