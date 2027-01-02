@@ -128,7 +128,10 @@ def run() -> None:
 def test() -> None:
     python = _require_venv()
     _run([python, "-m", "pytest", "tests", "apps/streamlit/tests", "-q"])
+    # Mirror CI's two ruff gates (lint + format) so `dev.py test` catches format-only
+    # drift locally, before it fails GitHub Actions.
     _run([_venv_bin("ruff"), "check", "."])
+    _run([_venv_bin("ruff"), "format", "--check", "."])
 
 
 _COMMANDS = {"install": install, "run": run, "test": test}
@@ -139,7 +142,7 @@ def main(argv: list[str] | None = None) -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("install", help="Create .venv and install all dependencies.")
     sub.add_parser("run", help="Launch the Streamlit app.")
-    sub.add_parser("test", help="Run the test suite and ruff lint checks.")
+    sub.add_parser("test", help="Run the test suite and ruff lint + format checks.")
     args = parser.parse_args(argv)
     try:
         _COMMANDS[args.command]()

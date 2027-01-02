@@ -106,6 +106,21 @@ def test_app_config_flags_passes_builtin_theme_base_through(
     assert dev._app_config_flags() == ["--theme.base=light"]
 
 
+def test_test_runs_pytest_then_ruff_lint_and_format(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(dev, "_require_venv", lambda: Path("python"))
+    monkeypatch.setattr(dev.subprocess, "run", lambda cmd, **_: calls.append(cmd))
+
+    dev.test()
+
+    ruff = str(dev._venv_bin("ruff"))
+    assert any("pytest" in call for call in calls), "test() must run pytest"
+    # Both ruff gates run locally so `dev.py test` mirrors CI and catches format drift
+    # before GitHub Actions does.
+    assert [ruff, "check", "."] in calls
+    assert [ruff, "format", "--check", "."] in calls
+
+
 def test_run_forwards_app_config_flags(monkeypatch: pytest.MonkeyPatch) -> None:
     captured: list[list[str]] = []
     monkeypatch.setattr(dev, "_require_venv", lambda: Path("python"))

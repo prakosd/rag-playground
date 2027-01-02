@@ -86,9 +86,7 @@ def test_app_streamlit_theme_is_inlined_and_cloud_safe() -> None:
     so a referenced file crashes startup with ``FileNotFoundError``. Keeping the theme
     inlined keeps ``base`` a built-in keyword; see ``config.toml`` for the full why.
     """
-    theme = tomllib.loads(_APP_STREAMLIT_CONFIG.read_text(encoding="utf-8")).get(
-        "theme", {}
-    )
+    theme = tomllib.loads(_APP_STREAMLIT_CONFIG.read_text(encoding="utf-8")).get("theme", {})
     assert theme.get("base") in {"light", "dark"}, (
         "theme.base must be a built-in keyword ('light'/'dark'), never a file path — a "
         "referenced theme file fails to load when Streamlit runs from the repo root "
