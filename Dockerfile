@@ -29,11 +29,12 @@ RUN pip install --upgrade pip \
 
 EXPOSE 8501
 # Streamlit reads the project config from the working directory (/app). Surface the
-# app's config there so its theme + static-serving settings — including the
-# `[theme] base` toggle — apply with no CLI-flag duplication. The source tree keeps no
-# root .streamlit/config.toml (enforced by test_streamlit_boundaries); this copy lives
+# app's config there so its theme + static-serving settings apply with no CLI-flag
+# duplication. The theme is inlined in config.toml (no separate theme file), so this
+# single self-contained copy is all that's needed. The source tree keeps no root
+# .streamlit/config.toml (enforced by test_streamlit_boundaries); this copy lives
 # only inside the image. address/port stay explicit for deployment clarity.
 RUN mkdir -p .streamlit \
-    && cp apps/streamlit/.streamlit/config.toml apps/streamlit/.streamlit/theme-custom.toml .streamlit/
+    && cp apps/streamlit/.streamlit/config.toml .streamlit/
 CMD ["python", "-m", "streamlit", "run", "apps/streamlit/streamlit_app.py", \
      "--server.address=0.0.0.0", "--server.port=8501"]

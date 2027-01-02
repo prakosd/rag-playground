@@ -160,7 +160,8 @@ and `RAG_DEFAULT_LLM_MODEL`. The **embedding** model (`amazon.titan-embed-text-v
 likewise needs Bedrock access in your Region; if semantic search fails with
 `ValidationException: Operation not allowed`, see the [Bedrock embeddings
 troubleshooting](AWS_DEPLOYMENT.md#bedrock-embeddings-validationexception-operation-not-allowed)
-note.
+note. For the matching IAM permissions — a ready-to-use least-privilege policy and how to
+update it when models are added or retired — see [Bedrock IAM policy](BEDROCK_IAM_POLICY.md).
 
 ### Anti-bot escalation (Step 1 crawling)
 

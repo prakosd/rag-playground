@@ -578,7 +578,7 @@ Tests mock `SiteCrawler` — no real network calls are made. The split between `
 | Add or change a confirmation dialog | `dialog_ui.render_confirm_dialog` (+ `confirm_dialog_css`) wrapped in a thin `@st.dialog` in `streamlit_app.py`; reuse for any keep/confirm modal |
 | Change Semantic Search defaults | `app_pages/semantic_search.py` form + `RagConfig` top_k in `rag_engine` + `SEMANTIC_SEARCH_TOP_N` / `SEMANTIC_SEARCH_DEFAULT_TAB` in `settings.py` / `.env.defaults` |
 | Change the Load Session dialog | `_load_session_dialog()` + `_register_and_select_session()` in `streamlit_app.py`; update i18n keys in `en.py` / `id.py` |
-| Change the server port or theme | `apps/streamlit/.streamlit/config.toml` (theme palette in `.streamlit/theme-custom.toml`; switch the look on/off via its `[theme] base` line) |
+| Change the server port or theme | `apps/streamlit/.streamlit/config.toml` (theme inlined under `[theme]` / `[theme.light]` / `[theme.dark]`; set `base` to `"light"`/`"dark"` and drop the custom lines for the built-in look) |
 
 ---
 
@@ -592,15 +592,15 @@ pip install -e ".[dev]" -e "apps/streamlit[dev]"
 # (theme + server settings) to Streamlit while keeping sessions under outputs/:
 python dev.py run
 
-# Manual alternatives — Streamlit only auto-reads config.toml from its working dir:
-cd apps/streamlit && streamlit run streamlit_app.py   # reads config.toml; sessions under apps/streamlit/outputs/
-python -m streamlit run apps/streamlit/streamlit_app.py \  # from root; pass the settings explicitly
+# Manual alternatives — Streamlit also reads the script-level config.toml next to
+# the entry point, so the inlined theme applies either way:
+cd apps/streamlit && streamlit run streamlit_app.py   # sessions under apps/streamlit/outputs/
+python -m streamlit run apps/streamlit/streamlit_app.py \  # from root; server flags explicit
   --server.address=0.0.0.0 --server.port=8501 \
-  --server.enableStaticServing=true \
-  --theme.base=apps/streamlit/.streamlit/theme-custom.toml
+  --server.enableStaticServing=true
 ```
 
-The UI **theme** is a conservative blue/Inter/rounded look in `.streamlit/theme-custom.toml`, referenced from `config.toml` via `theme.base`. Flip that one line to `base = "light"` (or `"dark"`) to fall back to Streamlit's default look. Because the app always launches from the repo root, `dev.py run` forwards this config to Streamlit (and the Docker image copies it into the container's working directory) — Streamlit would otherwise ignore `apps/streamlit/.streamlit/config.toml` from a repo-root working directory.
+The UI **theme** is a conservative blue/Inter/rounded look **inlined** in `config.toml` under `[theme]` / `[theme.light]` / `[theme.dark]`. `base` selects the built-in foundation — set it to `"light"` or `"dark"` and delete the custom lines to fall back to Streamlit's default look. The theme is inlined (not a separate file) so it loads identically whether the app runs from the repo root locally, in Docker, or on Streamlit Community Cloud — Streamlit resolves a `theme.base` *file* path against the working directory, which isn't the app folder in those setups. `dev.py run` also forwards the top-level scalars as flags and the Docker image copies the config into the container's working directory.
 
 ```bash
 # Tests and lint:

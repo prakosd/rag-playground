@@ -5,15 +5,32 @@ port = 8501
 # real, refreshable page (see site_graph_3d.static_publish).
 enableStaticServing = true
 
-# ── UI THEME TOGGLE ──────────────────────────────────────────────────────────
-# Change the one `base` line below, then restart the app:
-#   base = ".streamlit/theme-custom.toml"  → custom RAG Playground theme
-#   base = "light"                         → Streamlit's built-in light default
-#   base = "dark"                          → Streamlit's built-in dark default
-# The custom palette/fonts live in .streamlit/theme-custom.toml. `python dev.py run`
-# and the Docker image apply this config even though the app launches from the repo
-# root; see the app README's "Running Locally" for the run modes.
+# ── UI THEME ─────────────────────────────────────────────────────────────────
+# Custom RAG Playground look: a blue accent, the Inter typeface, and gently
+# rounded corners. Light and dark are both defined so the in-app appearance toggle
+# keeps working. The theme is written inline here (not a separate theme file) so it
+# loads identically whether the app runs from the repo root locally, in Docker, or
+# on Streamlit Community Cloud — Streamlit resolves a `theme.base` *file* path
+# against the working directory, which isn't the app folder in those setups, so a
+# referenced file would fail to load there.
+#
+# `base` picks the built-in foundation ("light" or "dark") the custom colors layer
+# on; for Streamlit's plain default look, set `base` and delete the custom lines
+# below. Restart the app after editing.
 # ─────────────────────────────────────────────────────────────────────────────
 [theme]
-base = ".streamlit/theme-custom.toml"
+base = "light"
+baseRadius = "0.625rem"
+buttonRadius = "0.5rem"
+# Inter is loaded from Google Fonts (the one external request this theme adds).
+# Delete this line to fall back to Streamlit's built-in sans-serif.
+font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+
+[theme.light]
+primaryColor = "#2563EB"
+linkColor = "#2563EB"
+
+[theme.dark]
+primaryColor = "#60A5FA"
+linkColor = "#93C5FD"
 

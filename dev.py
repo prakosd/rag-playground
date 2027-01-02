@@ -89,12 +89,13 @@ def _app_config_flags() -> list[str]:
     """Forward ``apps/streamlit/.streamlit/config.toml`` as ``streamlit run`` CLI flags.
 
     ``run`` launches Streamlit from the repo root so session/output paths stay
-    root-relative, but Streamlit only auto-reads a project ``config.toml`` from its
-    working directory — the app's config would otherwise be ignored. Passing its
-    top-level scalars as flags applies the theme and server settings without moving the
-    working directory. Nested theme tables live in the ``theme.base`` file (which
-    Streamlit loads itself); ``theme.base`` file paths are rewritten to absolute so they
-    resolve from the repo root.
+    root-relative. Streamlit also reads the *script-level* ``config.toml`` next to the
+    app entry point, but forwarding the config's top-level scalars (server + theme
+    settings) as flags keeps them applied regardless of Streamlit's config-discovery
+    rules. Nested theme tables (``[theme.light]`` / ``[theme.dark]``) are not forwarded
+    as scalar flags — Streamlit loads them from the script-level config itself. The
+    theme is inlined in ``config.toml`` (no external theme file), so ``theme.base`` is a
+    built-in keyword and nothing needs path rewriting.
     """
     try:
         import tomllib
@@ -115,8 +116,6 @@ def _app_config_flags() -> list[str]:
         for key, value in options.items():
             if isinstance(value, (dict, list)):
                 continue  # nested tables / arrays are not forwarded as scalar flags
-            if section == "theme" and key == "base" and value not in ("light", "dark"):
-                value = str((APP_CONFIG.parent.parent / value).resolve())
             flags.append(f"--{section}.{key}={_streamlit_flag(value)}")
     return flags
 

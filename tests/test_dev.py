@@ -70,16 +70,22 @@ def test_streamlit_flag_renders_booleans_lowercase() -> None:
     assert dev._streamlit_flag(8501) == "8501"
 
 
-def test_app_config_flags_forwards_server_and_resolved_theme_base() -> None:
+def test_app_config_flags_forwards_server_and_inlined_theme() -> None:
     flags = dev._app_config_flags()
 
     assert "--server.address=0.0.0.0" in flags
     assert "--server.port=8501" in flags
     assert "--server.enableStaticServing=true" in flags
-    base = [flag for flag in flags if flag.startswith("--theme.base=")]
-    assert base, "theme.base should be forwarded so the theme applies from the repo root"
-    base_path = Path(base[0].split("=", 1)[1])
-    assert base_path.is_absolute() and base_path.is_file()
+    # The theme is inlined in config.toml: base is a built-in keyword (never a file
+    # path, which would not resolve when Streamlit runs from the repo root), and the
+    # top-level scalar theme options are forwarded verbatim.
+    assert "--theme.base=light" in flags
+    assert any(flag.startswith("--theme.baseRadius=") for flag in flags)
+    assert any(flag.startswith("--theme.font=") for flag in flags)
+    # Nested [theme.light] / [theme.dark] tables are not forwarded as scalar flags;
+    # Streamlit loads them from the script-level config itself.
+    assert not any(flag.startswith("--theme.light") for flag in flags)
+    assert not any(flag.startswith("--theme.dark") for flag in flags)
 
 
 def test_app_config_flags_absent_config_returns_empty(
@@ -103,7 +109,7 @@ def test_app_config_flags_passes_builtin_theme_base_through(
 def test_run_forwards_app_config_flags(monkeypatch: pytest.MonkeyPatch) -> None:
     captured: list[list[str]] = []
     monkeypatch.setattr(dev, "_require_venv", lambda: Path("python"))
-    monkeypatch.setattr(dev, "_app_config_flags", lambda: ["--theme.base=/tmp/theme.toml"])
+    monkeypatch.setattr(dev, "_app_config_flags", lambda: ["--theme.base=light"])
     monkeypatch.setattr(dev.subprocess, "run", lambda cmd, **_: captured.append(cmd))
 
     dev.run()
@@ -111,4 +117,4 @@ def test_run_forwards_app_config_flags(monkeypatch: pytest.MonkeyPatch) -> None:
     assert captured, "run() should invoke subprocess.run"
     cmd = captured[0]
     assert "run" in cmd and str(dev.APP_ENTRY) in cmd
-    assert "--theme.base=/tmp/theme.toml" in cmd
+    assert "--theme.base=light" in cmd

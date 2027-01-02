@@ -233,6 +233,7 @@ For step-by-step control, use `ContentExtractor`, `ContentSorter`, and `FileWrit
 | Architecture & data flow | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Cloud deployment & readiness | [docs/CLOUD_DEPLOYMENT.md](docs/CLOUD_DEPLOYMENT.md) |
 | AWS deployment (hands-on runbook) | [docs/AWS_DEPLOYMENT.md](docs/AWS_DEPLOYMENT.md) |
+| Bedrock IAM policy (least privilege) | [docs/BEDROCK_IAM_POLICY.md](docs/BEDROCK_IAM_POLICY.md) |
 | CI/CD with GitHub Actions | [docs/CICD_GITHUB_ACTIONS.md](docs/CICD_GITHUB_ACTIONS.md) |
 | Development (tests, lint, conventions) | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |
 | Code review (architecture · security · performance) | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |

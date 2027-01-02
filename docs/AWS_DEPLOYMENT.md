@@ -320,7 +320,8 @@ aws bedrock get-foundation-model-availability \
    sample *index*, import a **Crawl results** sample first, then index it with the local embedder.)
 2. **Enable the model:** Bedrock console → your region → **Model access** → enable **Titan Text
    Embeddings V2**, then re-run the CLI above until it reports `AUTHORIZED`. The IAM role also needs
-   `bedrock:InvokeModel` on the model ARN.
+   `bedrock:InvokeModel` on the model ARN — see [Bedrock IAM policy (least privilege)](BEDROCK_IAM_POLICY.md)
+   for a ready-to-use policy (with placeholders) and how to keep it in sync as models change.
 3. **Mind the region/profile split:** the chat catalog uses `apac.*` cross-region inference
    profiles tuned for `ap-southeast-2`, but the embedding model uses the plain id
    `amazon.titan-embed-text-v2:0`. Simply switching `AWS_REGION` can fix embeddings but break the
@@ -332,4 +333,5 @@ aws bedrock get-foundation-model-availability \
 
 See also: [CLOUD_DEPLOYMENT.md](CLOUD_DEPLOYMENT.md) (architecture & readiness) ·
 [CICD_GITHUB_ACTIONS.md](CICD_GITHUB_ACTIONS.md) (automate the build/deploy) ·
-[CONFIGURATION.md](CONFIGURATION.md) (every setting).
+[CONFIGURATION.md](CONFIGURATION.md) (every setting) ·
+[BEDROCK_IAM_POLICY.md](BEDROCK_IAM_POLICY.md) (least-privilege Bedrock policy).

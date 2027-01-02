@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import tomllib
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -75,6 +76,29 @@ def test_app_streamlit_config_exists_and_sets_server_defaults() -> None:
 
 def test_root_streamlit_config_does_not_exist() -> None:
     assert not _ROOT_STREAMLIT_CONFIG.exists()
+
+
+def test_app_streamlit_theme_is_inlined_and_cloud_safe() -> None:
+    """Theme must be inlined, never a referenced ``theme.base`` file.
+
+    Streamlit resolves a ``theme.base`` file path against the working directory (the
+    repo root when the app runs via ``dev.py run``, in Docker, or on Community Cloud),
+    so a referenced file crashes startup with ``FileNotFoundError``. Keeping the theme
+    inlined keeps ``base`` a built-in keyword; see ``config.toml`` for the full why.
+    """
+    theme = tomllib.loads(_APP_STREAMLIT_CONFIG.read_text(encoding="utf-8")).get(
+        "theme", {}
+    )
+    assert theme.get("base") in {"light", "dark"}, (
+        "theme.base must be a built-in keyword ('light'/'dark'), never a file path — a "
+        "referenced theme file fails to load when Streamlit runs from the repo root "
+        "(e.g. on Streamlit Community Cloud)."
+    )
+    # The custom RAG Playground look stays inlined (blue accent + Inter + rounded).
+    assert theme.get("font")
+    assert theme.get("baseRadius")
+    assert theme.get("light", {}).get("primaryColor")
+    assert theme.get("dark", {}).get("primaryColor")
 
 
 def test_pure_helper_modules_do_not_import_streamlit() -> None:
